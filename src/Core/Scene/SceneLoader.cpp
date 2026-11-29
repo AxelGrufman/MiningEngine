@@ -40,7 +40,7 @@ std::optional<SceneData> SceneLoader::load(const std::string& filePath)
         {
             currentSection = line.substr(1, line.size() - 2);
 
-            std::cout << "[SceneLoader] Section: " << currentSection << '\n';
+           // std::cout << "[SceneLoader] Section: " << currentSection << '\n';
 
             if (currentSection == "entity")
             {

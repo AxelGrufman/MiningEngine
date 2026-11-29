@@ -17,8 +17,9 @@
 #include "Logic/Controllers/FlyingCameraController.h"
 #include "Scene/SceneLoader.h"
 #include "Scene/SceneBuilder.h"
-
 #include "Game.h"
+
+#include "Scripting/DotNetHost.h"
 
 
 void cleanup(GLFWwindow* window, Shader& shader)
@@ -66,6 +67,14 @@ GLFWwindow* createWindow(int width, int height, const char* title)
 
 int main()
 {
+	DotNetHost dotNetHost;
+
+	if (!dotNetHost.initialize())
+	{
+		std::cerr << "Failed to initialize .NET!\n";
+		return -1;
+	}
+	
 	GLFWwindow* window = createWindow(800, 600, "MiningEngine");
 	if (!window)
 		return -1;
