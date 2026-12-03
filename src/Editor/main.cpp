@@ -3,6 +3,7 @@
 #include <GLFW/glfw3.h>
 #include <string>
 #include <flecs.h>
+#include <Windows.h>
 
 #include "Engine.h"
 #include "Rendering/shader.h"
@@ -20,6 +21,7 @@
 #include "Game.h"
 
 #include "Scripting/DotNetHost.h"
+#include "Scripting/ScriptBridge.h"
 
 
 void cleanup(GLFWwindow* window, Shader& shader)
@@ -67,6 +69,7 @@ GLFWwindow* createWindow(int width, int height, const char* title)
 
 int main()
 {
+	SetConsoleOutputCP(CP_UTF8);
 	DotNetHost dotNetHost;
 
 	if (!dotNetHost.initialize())
@@ -286,6 +289,30 @@ int main()
 	Mesh* cameraMarkerMesh = context.meshManager.loadMesh("assets/models/Editormodels/MatineeCam_SM.obj");
 	
 	double lastFrameTime = glfwGetTime();
+	
+	
+	//----
+	
+	ScriptBridge::setScene(&scene);
+	auto testEntity = scene.createEntity("Scripting Test");
+	EntityHandle handle = ScriptBridge::createEntityHandle(testEntity.id());
+
+	if (dotNetHost.testEntity(handle))
+	{
+		const auto& transform = testEntity.get<TransformComponent>();
+		std::cout << "[C++] Position after C# modification: " << transform.position.x << ", " << transform.position.y << ", " << transform.position.z << '\n';	
+		std::cout << "[C++] Rotation: " << transform.rotation.x << ", " << transform.rotation.y << ", " << transform.rotation.z << '\n';
+		std::cout << "[C++] Scale: " << transform.scale.x << ", " << transform.scale.y << ", " << transform.scale.z << '\n';
+	}
+	
+	testEntity.destruct();
+	ScriptBridge::setScene(nullptr);
+	
+	//---
+	
+	
+	
+	
 	
 	while (engine.isRunning())
 	{

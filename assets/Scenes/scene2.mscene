@@ -16,6 +16,10 @@ playerIndex = 1
 
 {CameraComponent}
 
+{MeshComponent}
+path = assets/models/Sphere.obj
+localScale = 0.2, 0.2, 0.2
+
 [entity]
 name = Player2
 
@@ -28,6 +32,10 @@ scale = 1, 1, 1
 playerIndex = 2
 
 {CameraComponent}
+
+{MeshComponent}
+path = assets/models/Sphere.obj
+localScale = 0.2, 0.2, 0.2
 
 [entity]
 name = Goal

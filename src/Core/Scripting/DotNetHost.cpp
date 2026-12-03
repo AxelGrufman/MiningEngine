@@ -112,12 +112,10 @@ bool DotNetHost::initialize()
         return false;
     }
     
-    using NativeCallbackFn = void(*)();
-    using ManagedInitializeFn = void(*)(NativeCallbackFn);
-
+    using ManagedInitializeFn = void(*)(const NativeAPI*);
     auto managedInitialize = reinterpret_cast<ManagedInitializeFn>(managedFunction);
-
-    managedInitialize(&ScriptBridge::testCallback);
+    NativeAPI api = ScriptBridge::createAPI();
+    managedInitialize(&api);
     
     return true;
 }
@@ -139,4 +137,25 @@ void DotNetHost::shutdown()
 DotNetHost::~DotNetHost()
 {
     shutdown();
+}
+
+bool DotNetHost::testEntity(EntityHandle entity)
+{
+    if (!loadAssembly)
+        return false;
+
+    auto assemblyPath = getExecutableDirectory() / "Managed" / "ScriptCore" / "MiningEngine.ScriptCore.dll";
+    void* managedFunction = nullptr;
+    int result = loadAssembly( assemblyPath.c_str(),L"MiningEngine.ScriptCore.ManagedEntryPoint, MiningEngine.ScriptCore", L"TestEntity", UNMANAGEDCALLERSONLY_METHOD, nullptr, &managedFunction);
+
+    if (result != 0 || !managedFunction)
+    {
+        std::cerr << "[DotNetHost] Failed to load TestEntity!\n";
+        return false;
+    }
+
+    using TestEntityFn = std::int32_t(*)(EntityHandle);
+    auto function = reinterpret_cast<TestEntityFn>(managedFunction);
+
+    return function(entity) != 0;
 }

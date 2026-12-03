@@ -1,5 +1,7 @@
 #pragma once
 
+#include "ScriptInteropTypes.h"
+
 class DotNetHost
 {
 public:
@@ -12,6 +14,9 @@ public:
     DotNetHost& operator=(const DotNetHost&) = delete;
     
     ~DotNetHost();
+    
+    bool testEntity(EntityHandle entity);
+    
 private:
     void* hostfxrLibrary = nullptr;
 };
