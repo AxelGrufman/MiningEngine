@@ -1,12 +1,14 @@
 ﻿using System;
 using System.Runtime.InteropServices;
 using System.Numerics;
+using System.IO;
+using System.Reflection;
 
 namespace MiningEngine.ScriptCore;
 
 public static class ManagedEntryPoint
 {
-    private static NativeAPI nativeAPI;
+    private static ScriptSession? session;
     
     [UnmanagedCallersOnly]
     private static unsafe void Initialize(NativeAPI* api)
@@ -36,6 +38,29 @@ public static class ManagedEntryPoint
 
             Debug.Log($"Rotation: {entity.Transform.Rotation}");
             Debug.Log($"Scale: {entity.Transform.Scale}");
+            
+            string scriptCoreDirectory = Path.GetDirectoryName(typeof(Script).Assembly.Location)!;
+            string gameAssemblyPath = Path.GetFullPath(Path.Combine(scriptCoreDirectory, "..", "Game", "MiningGame.dll"));
+
+            using var loader = new GameAssemblyLoader();
+            loader.Load(gameAssemblyPath);
+
+            var registry = new ScriptRegistry(loader.Assembly);
+            ScriptTypeInfo typeInfo = registry.Resolve("MiningGame.PlayerController");
+            Type scriptType = typeInfo.Type;
+
+            Debug.Log($"Discovered script: {scriptType.FullName}");
+            MethodInfo? onStart = typeInfo.OnStart;
+            Debug.Log($"OnStart discovered: {onStart != null}");
+            
+            ScriptSystem scriptSystem = new ScriptSystem();
+
+            scriptSystem.AddScript(typeInfo, entity);
+
+            scriptSystem.Start();
+            scriptSystem.Update();
+            scriptSystem.Destroy();
+            
             return 1;
         }
         catch (Exception exception)
@@ -43,5 +68,78 @@ public static class ManagedEntryPoint
             Debug.Log(exception.Message);
             return 0;
         }
+    }
+
+    private static int ExecuteSafely(Action action)
+    {
+        try
+        {
+            action();
+            return 1;
+        }
+        catch (Exception exception)
+        {
+            Debug.Log($"[Script Error] {exception}");
+            return 0;
+        }
+    }
+    
+    private static ScriptSession RequireSession()
+    {
+        return session ?? throw new InvalidOperationException("No active scripting session.");
+    }
+    
+    [UnmanagedCallersOnly]
+    private static int LoadGame(nint assemblyPath)
+    {
+        return ExecuteSafely(() =>
+        {
+            if (session != null)
+            {
+                throw new InvalidOperationException("A scripting session is already active.");
+            }
+
+            string path = Marshal.PtrToStringUTF8(assemblyPath) ?? throw new ArgumentException("Invalid assembly path.");
+            session = new ScriptSession();
+            session.Load(path);
+        });
+    }
+    
+    [UnmanagedCallersOnly]
+    private static int AddScript(EntityHandle handle, nint typeName)
+    {
+        return ExecuteSafely(() =>
+        {
+            string name = Marshal.PtrToStringUTF8(typeName) ?? throw new ArgumentException("Invalid script type name.");
+            RequireSession().AddScript(name, handle);
+        });
+    }
+    
+    [UnmanagedCallersOnly]
+    private static int StartScripts()
+    {
+        return ExecuteSafely(() => RequireSession().Start());
+    }
+
+    [UnmanagedCallersOnly]
+    private static int UpdateScripts(float deltaTime)
+    {
+        return ExecuteSafely(() => RequireSession().Update(deltaTime));
+    }
+
+    [UnmanagedCallersOnly]
+    private static int StopScripts()
+    {
+        return ExecuteSafely(() =>
+        {
+            try
+            {
+                session?.Stop();
+            }
+            finally
+            {
+                session = null;
+            }
+        });
     }
 }

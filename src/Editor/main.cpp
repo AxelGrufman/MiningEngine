@@ -4,6 +4,8 @@
 #include <string>
 #include <flecs.h>
 #include <Windows.h>
+#include <vector>
+#include <utility>
 
 #include "Engine.h"
 #include "Rendering/shader.h"
@@ -11,6 +13,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/MeshComponent.h"
 #include "ECS/Components/PlayerComponent.h"
+#include "ECS/Components/ScriptComponent.h"
 #include "Rendering/Renderer.h"
 #include "Scene/scene.h"
 #include "Assets/MeshManager.h"
@@ -22,6 +25,7 @@
 
 #include "Scripting/DotNetHost.h"
 #include "Scripting/ScriptBridge.h"
+#include "Scripting/ScriptEngine.h"
 
 
 void cleanup(GLFWwindow* window, Shader& shader)
@@ -77,6 +81,16 @@ int main()
 		std::cerr << "Failed to initialize .NET!\n";
 		return -1;
 	}
+	
+	ScriptEngine scriptEngine;
+
+	if (!scriptEngine.initialize(dotNetHost))
+	{
+		std::cerr << "Failed to initialize ScriptEngine!\n";
+		return -1;
+	}
+
+	//std::cout << "[ScriptEngine] Initialized successfully!\n";
 	
 	GLFWwindow* window = createWindow(800, 600, "MiningEngine");
 	if (!window)
@@ -147,12 +161,79 @@ int main()
 	
 	auto stopPlayMode = [&]()
 	{
+		scriptEngine.stopSession();
+		ScriptBridge::setScene(nullptr);
 		engine.stopPlayMode();
 		context.inputMappings.setContextEnabled("Editor", true);
 		context.inputMappings.setContextEnabled("Player1", false);
 		context.inputMappings.setContextEnabled("Player2", false);
 		splitScreenEnabled = false;
 	};
+	
+	auto startScripting = [&]() -> bool
+	{
+		bool hasScripts = false;
+
+		scene.getWorld().each([&](flecs::entity entity, const ScriptComponent& component)
+		{
+			if (!component.scriptTypes.empty())
+			{
+				hasScripts = true;
+			}
+		});
+
+		if (!hasScripts)
+			return true;
+		
+		auto executableDir = DotNetHost::getExecutableDirectory();
+
+		if (executableDir.empty())
+			return false;
+
+		auto gamePath = executableDir / "Managed" / "Game" / "MiningGame.dll";
+		auto utf8Path = gamePath.u8string();
+		std::string assemblyPath(utf8Path.begin(), utf8Path.end());
+		ScriptBridge::setScene(&scene);
+
+		if (!scriptEngine.loadSession(assemblyPath))
+		{
+			stopPlayMode();
+			return false;
+		}
+		
+		std::vector<std::pair<EntityHandle, std::string>> attachments;
+
+		scene.getWorld().each([&](flecs::entity entity, const ScriptComponent& component)
+		{
+			EntityHandle handle = ScriptBridge::createEntityHandle(entity.id());
+
+			for (const std::string& typeName : component.scriptTypes)
+			{
+				attachments.emplace_back(handle, typeName);
+			}
+		});
+		
+		for (const auto& [handle, typeName] : attachments)
+		{
+			if (!scriptEngine.attachScript(handle, typeName))
+			{
+				std::cerr << "[ScriptEngine] Failed to attach script: " << typeName << '\n';
+
+				stopPlayMode();
+				return false;
+			}
+		}
+		
+		if (!scriptEngine.startSession())
+		{
+			stopPlayMode();
+			return false;
+		}
+
+		return true;
+	};
+	
+
 	
 	//-----------Temp inputs subscribs -----
 	
@@ -289,31 +370,7 @@ int main()
 	Mesh* cameraMarkerMesh = context.meshManager.loadMesh("assets/models/Editormodels/MatineeCam_SM.obj");
 	
 	double lastFrameTime = glfwGetTime();
-	
-	
-	//----
-	
-	ScriptBridge::setScene(&scene);
-	auto testEntity = scene.createEntity("Scripting Test");
-	EntityHandle handle = ScriptBridge::createEntityHandle(testEntity.id());
-
-	if (dotNetHost.testEntity(handle))
-	{
-		const auto& transform = testEntity.get<TransformComponent>();
-		std::cout << "[C++] Position after C# modification: " << transform.position.x << ", " << transform.position.y << ", " << transform.position.z << '\n';	
-		std::cout << "[C++] Rotation: " << transform.rotation.x << ", " << transform.rotation.y << ", " << transform.rotation.z << '\n';
-		std::cout << "[C++] Scale: " << transform.scale.x << ", " << transform.scale.y << ", " << transform.scale.z << '\n';
-	}
-	
-	testEntity.destruct();
-	ScriptBridge::setScene(nullptr);
-	
-	//---
-	
-	
-	
-	
-	
+		
 	while (engine.isRunning())
 	{
 		double currentTime = glfwGetTime();
@@ -331,6 +388,12 @@ int main()
 					if (!isValidPlayer(player1Entity))
 					{
 						std::cerr << "Cannot enter play mode: No valid Player 1!\n";
+						continue;
+					}
+					
+					if (!startScripting())
+					{
+						std::cerr << "Cannot enter play mode: Scripting error!\n";
 						continue;
 					}
 					
@@ -378,6 +441,16 @@ int main()
 				std::cerr << "Failed to switch scene!\n";
 			}
 			requestedScene = 0;
+		}
+		
+		if (engine.getMode() == EngineMode::Play && scriptEngine.isSessionStarted())
+		{
+			if (!scriptEngine.updateSession(deltaTime))
+			{
+				std::cerr << "Play mode stopped: Scripting error!\n";
+
+				stopPlayMode();
+			}
 		}
 		
 		if (engine.getMode() == EngineMode::Play && !isValidPlayer(player1Entity))
@@ -444,6 +517,12 @@ int main()
 
 		glfwSwapBuffers(window);
 	}
+	
+	if (engine.getMode() == EngineMode::Play)
+	{
+		stopPlayMode();
+	}
+	
 	context.textureManager.destroy();
 	context.meshManager.destroy();
 	cleanup(window, context.shader);

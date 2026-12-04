@@ -15,7 +15,7 @@ static hostfxr_get_runtime_delegate_fn getRuntimeDelegate = nullptr;
 static hostfxr_close_fn closeRuntimeContext = nullptr;
 static load_assembly_and_get_function_pointer_fn loadAssembly = nullptr;
 
-static std::filesystem::path getExecutableDirectory()
+std::filesystem::path DotNetHost::getExecutableDirectory()
 {
     wchar_t buffer[32768];
     DWORD length = GetModuleFileNameW(nullptr, buffer, static_cast<DWORD>(std::size(buffer)));
@@ -158,4 +158,28 @@ bool DotNetHost::testEntity(EntityHandle entity)
     auto function = reinterpret_cast<TestEntityFn>(managedFunction);
 
     return function(entity) != 0;
+}
+
+void* DotNetHost::getManagedFunction(const wchar_t* methodName) const
+{
+    if (!loadAssembly || !hostfxrLibrary)
+        return nullptr;
+
+    auto executableDir = getExecutableDirectory();
+
+    if (executableDir.empty())
+        return nullptr;
+
+    auto assemblyPath = executableDir / "Managed"/ "ScriptCore" / "MiningEngine.ScriptCore.dll";
+    void* function = nullptr;
+    int result = loadAssembly(assemblyPath.c_str(), L"MiningEngine.ScriptCore.ManagedEntryPoint, MiningEngine.ScriptCore", methodName, UNMANAGEDCALLERSONLY_METHOD, nullptr, &function);
+
+    if (result != 0 || !function)
+    {
+        std::wcerr << L"[DotNetHost] Failed to load function: "<< methodName << L'\n';
+
+        return nullptr;
+    }
+
+    return function;
 }
