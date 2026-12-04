@@ -13,6 +13,7 @@ add_requires("glm")
 add_requires("tinyobjloader v2.0.0rc13")
 add_requires("stb")
 add_requires("flecs 4.1.6")
+add_requires("imgui v1.92.6-docking", {configs = {glfw = true, opengl3 = true}})
 
 -- Engine Core
 target("MiningEngine.Core")
@@ -93,6 +94,7 @@ add_headerfiles("src/Editor/**.h", {install = false})
 add_headerfiles("src/Editor/**.hpp", {install = false})
 
 add_deps("MiningEngine.Core", "MiningGame")
+add_packages("imgui")
 
 add_extrafiles("assets/**")
 set_rundir("$(projectdir)")

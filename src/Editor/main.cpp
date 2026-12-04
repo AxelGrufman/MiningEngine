@@ -27,6 +27,8 @@
 #include "Scripting/ScriptBridge.h"
 #include "Scripting/ScriptEngine.h"
 
+#include "UI/EditorUI.h"
+
 
 void cleanup(GLFWwindow* window, Shader& shader)
 {
@@ -101,8 +103,16 @@ int main()
 	Scene scene;
 	context.window = window;
 	context.input.initialize(window);
+	
+	EditorUI editorUI;
 
-	// EDITOR
+	if (!editorUI.initialize(window))
+	{
+		std::cerr << "Failed to initialize EditorUI!\n";
+		return -1;
+	}
+
+	// EDITOR INputs
 	InputMappingContext editor;
 	editor.name = "Editor";
 	editor.enabled = true;
@@ -117,6 +127,8 @@ int main()
 	editor.bindKey("LoadScene3", GLFW_KEY_3);
 	
 	context.inputMappings.addContext(editor);
+	
+	//---------
 	
 	MiningGame::initialize(context.inputMappings);
 	
@@ -370,6 +382,17 @@ int main()
 	Mesh* cameraMarkerMesh = context.meshManager.loadMesh("assets/models/Editormodels/MatineeCam_SM.obj");
 	
 	double lastFrameTime = glfwGetTime();
+	
+	auto renderEditorScene = [&](int width, int height)
+	{
+		auto& camera = editorCameraEntity.get_mut<CameraComponent>();
+		const auto& transform = editorCameraEntity.get<TransformComponent>();
+
+		camera.setAspectRatio(static_cast<float>(width) / height);
+
+		context.renderer.renderScene(scene, camera, transform, context.shader,{});
+		context.renderer.renderCameraMarkers(scene, camera, transform, context.shader, cameraMarkerMesh, editorCameraEntity);
+	};
 		
 	while (engine.isRunning())
 	{
@@ -515,6 +538,10 @@ int main()
 			}
 		}
 
+		editorUI.beginFrame();
+		editorUI.draw(renderEditorScene);
+		editorUI.endFrame();
+		
 		glfwSwapBuffers(window);
 	}
 	
@@ -522,7 +549,7 @@ int main()
 	{
 		stopPlayMode();
 	}
-	
+	editorUI.shutdown();
 	context.textureManager.destroy();
 	context.meshManager.destroy();
 	cleanup(window, context.shader);
