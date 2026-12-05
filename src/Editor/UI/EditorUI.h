@@ -15,8 +15,10 @@ public:
     void shutdown();
 
     void beginFrame();
-    void draw(const std::function<void(int, int)>& renderEditorScene);
+    void draw(EditorContext& context);
     void endFrame();
+    
+    bool wantsKeyboardInput() const;
     
 private:
     PanelManager panelManager;

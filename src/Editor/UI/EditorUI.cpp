@@ -57,13 +57,13 @@ void EditorUI::beginFrame()
     ImGui::NewFrame();
 }
 
-void EditorUI::draw(const std::function<void(int, int)>& renderEditorScene)
+void EditorUI::draw(EditorContext& context)
 {
-    EditorContext context;
-    context.renderEditorScene = renderEditorScene;
-
+    context.validateSelection();
+    
     topbar.draw(panelManager);
     dockspace.draw();
+
     panelManager.draw(context);
 }
 
@@ -85,3 +85,7 @@ void EditorUI::endFrame()
     panelManager.removeClosedPanels();
 }
 
+bool EditorUI::wantsKeyboardInput() const
+{
+    return ImGui::GetIO().WantCaptureKeyboard;
+}

@@ -28,6 +28,7 @@
 #include "Scripting/ScriptEngine.h"
 
 #include "UI/EditorUI.h"
+#include "EditorContext.h"
 
 
 void cleanup(GLFWwindow* window, Shader& shader)
@@ -247,26 +248,21 @@ int main()
 	
 
 	
-	//-----------Temp inputs subscribs -----
-	
-	//editor	
+	//-----------Temp inputs subscribs -----{
 	context.inputMappings.subscribe("Editor", "Perspective", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		editorCameraEntity.get_mut<CameraComponent>().setProjectionMode(CameraComponent::ProjectionMode::Perspective);
 	});
-
 	context.inputMappings.subscribe("Editor","Orthographic", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		editorCameraEntity.get_mut<CameraComponent>().setProjectionMode(CameraComponent::ProjectionMode::Orthographic);
 	});
-	    
 	context.inputMappings.subscribe("Editor", "EditorCameraLook", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		editorLooking = true;
 		glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
 		context.input.resetMouseTracking();
 	});
-	
 	context.inputMappings.subscribe("Editor", "EditorCameraLook", InputPhase::Canceled, [&](const InputActionEvent&)
 	{
 		editorLooking = false;
@@ -276,7 +272,6 @@ int main()
 			context.input.resetMouseTracking();
 		}
 	});
-	
 	context.inputMappings.subscribe("Editor", "Look", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (editorLooking)
@@ -286,23 +281,18 @@ int main()
 			editorCameraController.applyLook(transform, event.value);
 		}
 	});
-	
 	context.inputMappings.subscribe("Editor", "LoadScene1", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		requestedScene = 1;
 	});
-
 	context.inputMappings.subscribe("Editor", "LoadScene2", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		requestedScene = 2;
 	});
-
 	context.inputMappings.subscribe("Editor", "LoadScene3", InputPhase::Started, [&](const InputActionEvent&)
 	{
 		requestedScene = 3;
 	});
-	
-	//Player 1
 	context.inputMappings.subscribe( "Player1", "Look", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player1Entity))
@@ -311,7 +301,6 @@ int main()
 		auto& transform = player1Entity.get_mut<TransformComponent>();
 		playerCameraController.applyLook(transform, event.value);
 	});
-	
 	context.inputMappings.subscribe("Player1", "Move", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player1Entity))
@@ -320,7 +309,6 @@ int main()
 		auto& transform = player1Entity.get_mut<TransformComponent>();
 		playerCameraController.applyMovement(transform, event.value, deltaTime);
 	});
-	
 	context.inputMappings.subscribe("Player1", "Vertical", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player1Entity))
@@ -329,9 +317,6 @@ int main()
 		auto& transform = player1Entity.get_mut<TransformComponent>();
 		playerCameraController.applyVerticalMovement(transform, event.value.x, deltaTime);
 	});
-	
-	
-	//Player 2
 	context.inputMappings.subscribe("Player2", "Move", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player2Entity))
@@ -340,7 +325,6 @@ int main()
 		auto& transform = player2Entity.get_mut<TransformComponent>();
 		player2CameraController.applyMovement(transform, event.value, deltaTime);
 	});
-    
 	context.inputMappings.subscribe("Player2", "KeyboardLook", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player2Entity))
@@ -349,7 +333,6 @@ int main()
 		auto& transform = player2Entity.get_mut<TransformComponent>();
 		player2CameraController.applyKeyboardLook(transform, event.value, deltaTime);
 	});
-	
 	context.inputMappings.subscribe("Player2", "Vertical", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player2Entity))
@@ -358,7 +341,7 @@ int main()
 		auto& transform = player2Entity.get_mut<TransformComponent>();
 		player2CameraController.applyVerticalMovement(transform, event.value.x, deltaTime);
 	});
-	//---------------------------------------
+	//---------------------------------------}
 	
 	if (!context.shader.load( "assets/shaders/basic3d.vert", "assets/shaders/basic.frag"))
 	{
@@ -393,6 +376,8 @@ int main()
 		context.renderer.renderScene(scene, camera, transform, context.shader,{});
 		context.renderer.renderCameraMarkers(scene, camera, transform, context.shader, cameraMarkerMesh, editorCameraEntity);
 	};
+	
+	EditorContext editorContext{scene,context.meshManager,{}, renderEditorScene};
 		
 	while (engine.isRunning())
 	{
@@ -401,9 +386,13 @@ int main()
 		lastFrameTime = currentTime;
 		
 		glfwPollEvents();
+		const bool blockKeyboard = editorUI.wantsKeyboardInput();
 		
 		for (const KeyEvent& event : context.input.getKeyEvents())
 		{
+			if (blockKeyboard && event.action == GLFW_PRESS)
+				continue;
+			
 			if (event.key == GLFW_KEY_F5 && event.action == GLFW_PRESS)
 			{
 				if (engine.getMode() == EngineMode::Editor)
@@ -444,7 +433,7 @@ int main()
 		}
 
 
-		context.inputMappings.process(context.input);
+		context.inputMappings.process(context.input, blockKeyboard);
 		context.input.clearEvents();
 		
 		if (requestedScene != 0)
@@ -539,7 +528,8 @@ int main()
 		}
 
 		editorUI.beginFrame();
-		editorUI.draw(renderEditorScene);
+		editorContext.canEditScene = engine.getMode() == EngineMode::Editor;
+		editorUI.draw(editorContext);
 		editorUI.endFrame();
 		
 		glfwSwapBuffers(window);

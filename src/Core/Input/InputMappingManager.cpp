@@ -90,7 +90,7 @@ void InputMappingManager::notify(const InputActionEvent& event)
     }
 }
 
-void InputMappingManager::process(const InputSystem& input)
+void InputMappingManager::process(const InputSystem& input, bool blockKeyboard)
 {
     std::array<bool, GLFW_KEY_LAST + 1> usedKeys{};
     std::array<bool, GLFW_MOUSE_BUTTON_LAST + 1> usedButtons{};
@@ -150,6 +150,9 @@ void InputMappingManager::process(const InputSystem& input)
             {
             case InputSource::Key:
             {
+                if (blockKeyboard)
+                    continue;
+                    
                 if (binding.code < 0 || binding.code > GLFW_KEY_LAST || usedKeys[binding.code])
                 {
                     continue;
