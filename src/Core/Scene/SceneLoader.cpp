@@ -1,11 +1,13 @@
 #include "SceneLoader.h"
 
+#include "Assets/AssetPaths.h"
+
 #include <fstream>
 #include <iostream>
 
 std::optional<SceneData> SceneLoader::load(const std::string& filePath)
 {
-    std::ifstream file(filePath);
+    std::ifstream file(AssetPaths::resolve(filePath));
 
     if (!file.is_open())
     {

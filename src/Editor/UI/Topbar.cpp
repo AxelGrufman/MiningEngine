@@ -4,6 +4,7 @@
 #include "Panels/HierarchyPanel.h"
 #include "Panels/EditorPanel.h"
 #include "Panels/InspectorPanel.h"
+#include "Panels/ContentDrawerPanel.h"
 
 #include <imgui.h>
 
@@ -34,6 +35,11 @@ void Topbar::draw(PanelManager& panelManager)
             if (ImGui::MenuItem("New Inspector"))
             {
                 panelManager.createPanel<InspectorPanel>();
+            }
+            
+            if (ImGui::MenuItem("New Content Drawer"))
+            {
+                panelManager.createPanel<ContentDrawerPanel>();
             }
 
             ImGui::EndMenu();

@@ -11,7 +11,7 @@ class TextureManager;
 class MaterialManager
 {
 public:
-    Material* loadMaterial(const std::string& filepath, TextureManager& textureManager);
+    Material* loadMaterial(const std::string& assetPath, TextureManager& textureManager);
     std::string getMaterialPath(const Material* material) const;
     void destroy();
 

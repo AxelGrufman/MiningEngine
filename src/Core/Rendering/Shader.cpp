@@ -1,5 +1,7 @@
 #include "Shader.h"
 
+#include "Assets/AssetPaths.h"
+
 #include <fstream>
 #include <iostream>
 
@@ -7,7 +9,7 @@ namespace
 {
     bool loadShaderSource(const std::string& path, std::string& output)
     {
-        std::ifstream file(path);
+        std::ifstream file(AssetPaths::resolve(path));
 
         if (!file.is_open())
         {

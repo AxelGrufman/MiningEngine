@@ -1,6 +1,8 @@
 #include "MeshManager.h"
+
 #include "OBJLoader.h"
 #include "Assets/TinyOBJLoader.h"
+#include "AssetPaths.h"
 
 #include <utility>
 #include <iostream>
@@ -8,9 +10,11 @@
 
 Mesh* MeshManager::loadMesh(const std::string& filepath)
 {
-    std::string normalizedPath =std::filesystem::path(filepath).lexically_normal().generic_string();
+    const std::string& assetPath = filepath;
+
+    std::string resolvedPath = AssetPaths::resolve(assetPath).string();
     
-    auto it = meshes.find(normalizedPath);
+    auto it = meshes.find(assetPath);
 
     if (it != meshes.end())
     {
@@ -25,7 +29,7 @@ Mesh* MeshManager::loadMesh(const std::string& filepath)
     if (useTinyOBJ)
     {
         //std::cout << "using tiny obj loader" << std::endl;
-        if (!TinyOBJLoader::load(filepath, data))
+        if (!TinyOBJLoader::load(resolvedPath, data))
         {
             return nullptr;
         }
@@ -33,7 +37,7 @@ Mesh* MeshManager::loadMesh(const std::string& filepath)
     else
     {
        // std::cout << "using own obj loader" << std::endl;
-        if (!OBJLoader::load(filepath, data))
+        if (!OBJLoader::load(resolvedPath, data))
         {
             return nullptr;
         }
@@ -57,7 +61,7 @@ Mesh* MeshManager::loadMesh(const std::string& filepath)
     }
 
     Mesh* meshPtr = mesh.get();
-    meshes.emplace(normalizedPath, std::move(mesh));
+    meshes.emplace(assetPath, std::move(mesh));
 
     return meshPtr;
 }

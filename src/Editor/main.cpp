@@ -22,6 +22,7 @@
 #include "Scene/SceneLoader.h"
 #include "Scene/SceneBuilder.h"
 #include "Game.h"
+#include "Assets/AssetPaths.h"
 
 #include "Scripting/DotNetHost.h"
 #include "Scripting/ScriptBridge.h"
@@ -98,6 +99,8 @@ int main()
 	GLFWwindow* window = createWindow(800, 600, "MiningEngine");
 	if (!window)
 		return -1;
+	
+	AssetPaths::initialize("EngineAssets", "GameAssets");
 	
 	Engine engine;
 	EngineContext& context = engine.getContext();
@@ -343,13 +346,13 @@ int main()
 	});
 	//---------------------------------------}
 	
-	if (!context.shader.load( "assets/shaders/basic3d.vert", "assets/shaders/basic.frag"))
+	if (!context.shader.load("engine://Shaders/basic3d.vert", "engine://Shaders/basic.frag"))
 	{
 		cleanup(window, context.shader);
 		return -1;
 	}
 	
-	auto sceneData = SceneLoader::load("assets/Scenes/scene1.mscene");
+	auto sceneData = SceneLoader::load("game://Scenes/scene1.mscene");
 
 	if (sceneData)
 	{
@@ -362,8 +365,7 @@ int main()
 		std::cerr << "Failed to load scene!\n";
 	}
 	
-	Mesh* cameraMarkerMesh = context.meshManager.loadMesh("assets/models/Editormodels/MatineeCam_SM.obj");
-	
+	Mesh* cameraMarkerMesh = context.meshManager.loadMesh("engine://EditorModels/MatineeCam_SM.obj");
 	double lastFrameTime = glfwGetTime();
 	
 	auto renderEditorScene = [&](int width, int height)
@@ -438,7 +440,7 @@ int main()
 		
 		if (requestedScene != 0)
 		{
-			const std::string scenePaths[] = {"assets/Scenes/scene1.mscene", "assets/Scenes/scene2.mscene", "assets/Scenes/scene3.mscene"};
+			const std::string scenePaths[] = {"game://Scenes/scene1.mscene", "game://Scenes/scene2.mscene", "game://Scenes/scene3.mscene"};
 			auto data = SceneLoader::load(scenePaths[requestedScene - 1]);
 
 			if (data && !data->name.empty())

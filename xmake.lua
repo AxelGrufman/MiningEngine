@@ -96,7 +96,8 @@ add_headerfiles("src/Editor/**.hpp", {install = false})
 add_deps("MiningEngine.Core", "MiningGame")
 add_packages("imgui")
 
-add_extrafiles("assets/**")
+add_extrafiles("EngineAssets/**")
+add_extrafiles("GameAssets/**")
 set_rundir("$(projectdir)")
 
 -- Build and deploy managed assemblies

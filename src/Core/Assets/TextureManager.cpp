@@ -1,5 +1,7 @@
 #include "TextureManager.h"
 
+#include "AssetPaths.h"
+
 #include <iostream>
 
 Texture* TextureManager::loadTexture(const std::string& path)
@@ -14,7 +16,7 @@ Texture* TextureManager::loadTexture(const std::string& path)
 
     auto texture = std::make_unique<Texture>();
 
-    if (!texture->load(path))
+    if (!texture->load(AssetPaths::resolve(path).string()))
     {
         std::cerr << "[TextureManager] Warning: Failed to load " << path << '\n';
         return nullptr;

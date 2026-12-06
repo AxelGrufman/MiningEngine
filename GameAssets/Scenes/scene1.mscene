@@ -17,7 +17,7 @@ playerIndex = 1
 {CameraComponent}
 
 {MeshComponent}
-path = assets/models/Sphere.obj
+path = game://Models/Sphere.obj
 localScale = 0.2, 0.2, 0.2
 
 [entity]
@@ -34,7 +34,7 @@ playerIndex = 2
 {CameraComponent}
 
 {MeshComponent}
-path = assets/models/Sphere.obj
+path = game://Models/Sphere.obj
 localScale = 0.2, 0.2, 0.2
 
 [entity]
@@ -47,7 +47,6 @@ scale = 1, 1, 1
 
 {GoalTag}
 
-
 [entity]
 name = Cube
 
@@ -57,11 +56,10 @@ rotation = 0, 45, 0
 scale = 1, 1, 1
 
 {MeshComponent}
-path = assets/models/Cube.obj
+path = game://Models/Cube.obj
 
 {MaterialComponent}
-path=assets/materials/Red.mat
-
+path = game://Materials/Red.mat
 
 [entity]
 name = Sphere
@@ -72,8 +70,7 @@ rotation = 0, 45, 0
 scale = 1, 1, 1
 
 {MeshComponent}
-path = assets/models/Sphere.obj
-
+path = game://Models/Sphere.obj
 
 [entity]
 name = Sphere
@@ -84,4 +81,4 @@ rotation = 0, 45, 0
 scale = 0.5, 0.5, 0.5
 
 {MeshComponent}
-path = assets/models/Sphere.obj
+path = game://Models/Sphere.obj

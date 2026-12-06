@@ -3,6 +3,7 @@
 #include "Panels/HierarchyPanel.h"
 #include "Panels/EditorPanel.h"
 #include "Panels/InspectorPanel.h"
+#include "Panels/ContentDrawerPanel.h"
 #include "../EditorContext.h"
 
 #include <imgui.h>
@@ -37,6 +38,7 @@ bool EditorUI::initialize(GLFWwindow* window)
     panelManager.createPanel<HierarchyPanel>();
     panelManager.createPanel<EditorPanel>();
     panelManager.createPanel<InspectorPanel>();
+    panelManager.createPanel<ContentDrawerPanel>();
     
     return true;
 }

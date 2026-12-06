@@ -1,6 +1,7 @@
 #include "MaterialManager.h"
 
 #include "TextureManager.h"
+#include "AssetPaths.h"
 
 #include <fstream>
 #include <sstream>
@@ -20,25 +21,26 @@ static bool parseColor(const std::string& text, glm::vec4& color)
     return comma1 == ',' && comma2 == ',' && comma3 == ',' && (stream >> std::ws).eof();
 }
 
-Material* MaterialManager::loadMaterial(const std::string& filepath, TextureManager& textureManager)
+Material* MaterialManager::loadMaterial(const std::string& assetPath, TextureManager& textureManager)
 {
-    if (filepath.empty())
+    if (assetPath.empty())
         return nullptr;
 
-    std::string normalizedPath = std::filesystem::path(filepath).lexically_normal().generic_string();
 
-    auto it = materials.find(normalizedPath);
+
+    std::filesystem::path resolvedPath = AssetPaths::resolve(assetPath);
+    auto it = materials.find(assetPath);
 
     if (it != materials.end())
     {
         return it->second.get();
     }
 
-    std::ifstream file(normalizedPath);
+    std::ifstream file(resolvedPath);
 
     if (!file.is_open())
     {
-        std::cerr << "Failed to open material: " << normalizedPath << '\n';
+        std::cerr << "Failed to open material: " << resolvedPath << '\n';
         return nullptr;
     }
 
@@ -66,7 +68,7 @@ Material* MaterialManager::loadMaterial(const std::string& filepath, TextureMana
 
             if (!parseColor(value, color))
             {
-                std::cerr << "Invalid material color: " << normalizedPath << '\n';
+                std::cerr << "Invalid material color: " << resolvedPath << '\n';
                 return nullptr;
             }
 
@@ -91,7 +93,7 @@ Material* MaterialManager::loadMaterial(const std::string& filepath, TextureMana
     }
 
     Material* materialPtr = material.get();
-    materials.emplace(normalizedPath, std::move(material));
+    materials.emplace(assetPath, std::move(material));
 
     return materialPtr;
 }
