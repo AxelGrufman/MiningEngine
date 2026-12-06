@@ -59,6 +59,8 @@ scale = 2, 2, 2
 {MeshComponent}
 path = assets/models/Monky.obj
 
+{MaterialComponent}
+path=assets/materials/Red.mat
 
 [entity]
 name = Cube
@@ -71,5 +73,5 @@ scale = 2, 2, 2
 {MeshComponent}
 path = assets/models/Cube.obj
 
-{TextureComponent}
-path = assets/Texture/texturetest.png
+{MaterialComponent}
+path=assets/materials/Red.mat

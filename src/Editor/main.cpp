@@ -353,7 +353,7 @@ int main()
 
 	if (sceneData)
 	{
-		SceneBuilder::buildEntities(scene, *sceneData, context.meshManager, context.textureManager);
+		SceneBuilder::buildEntities(scene, *sceneData, context.meshManager, context.textureManager, context.materialManager);
 		findPlayers();
 		std::cout << "Loaded scene: " << sceneData->name << '\n';
 	}
@@ -377,7 +377,7 @@ int main()
 		context.renderer.renderCameraMarkers(scene, camera, transform, context.shader, cameraMarkerMesh, editorCameraEntity);
 	};
 	
-	EditorContext editorContext{scene,context.meshManager,{}, renderEditorScene};
+	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager,{}, renderEditorScene};
 		
 	while (engine.isRunning())
 	{
@@ -444,7 +444,7 @@ int main()
 			if (data && !data->name.empty())
 			{
 				scene.clearLevelObjects();
-				SceneBuilder::buildEntities(scene, *data, context.meshManager, context.textureManager);
+				SceneBuilder::buildEntities(scene, *data, context.meshManager, context.textureManager, context.materialManager);
 				findPlayers();
 				std::cout << "Switched to scene: " << data->name << '\n';
 			}
@@ -540,6 +540,7 @@ int main()
 		stopPlayMode();
 	}
 	editorUI.shutdown();
+	context.materialManager.destroy();
 	context.textureManager.destroy();
 	context.meshManager.destroy();
 	cleanup(window, context.shader);

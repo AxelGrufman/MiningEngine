@@ -71,3 +71,19 @@ void MeshManager::destroy()
 
     meshes.clear();
 }
+
+std::string MeshManager::getMeshPath(const Mesh* mesh) const
+{
+    if (!mesh)
+        return {};
+
+    for (const auto& [path, storedMesh] : meshes)
+    {
+        if (storedMesh.get() == mesh)
+        {
+            return path;
+        }
+    }
+
+    return {};
+}

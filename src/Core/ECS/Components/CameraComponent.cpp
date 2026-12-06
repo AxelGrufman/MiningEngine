@@ -43,3 +43,52 @@ glm::mat4 CameraComponent::getProjectionMatrix() const
 
     return glm::ortho(-halfWidth,halfWidth,-orthographicSize,orthographicSize, nearPlane, farPlane);
 }
+
+CameraComponent::ProjectionMode CameraComponent::getProjectionMode() const
+{
+    return projectionMode;
+}
+
+float CameraComponent::getFieldOfView() const
+{
+    return fieldOfView;
+}
+
+float CameraComponent::getOrthographicSize() const
+{
+    return orthographicSize;
+}
+
+float CameraComponent::getNearPlane() const
+{
+    return nearPlane;
+}
+
+float CameraComponent::getFarPlane() const
+{
+    return farPlane;
+}
+
+void CameraComponent::setFieldOfView(float fov)
+{
+    if (fov >= 1.0f && fov <= 179.0f)
+        fieldOfView = fov;
+}
+
+void CameraComponent::setOrthographicSize(float size)
+{
+    if (size > 0.0f)
+        orthographicSize = size;
+}
+
+void CameraComponent::setNearPlane(float near)
+{
+    if (near > 0.0f && near < farPlane)
+        nearPlane = near;
+}
+
+void CameraComponent::setFarPlane(float far)
+{
+    if (far > nearPlane)
+        farPlane = far;
+}

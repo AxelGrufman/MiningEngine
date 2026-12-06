@@ -59,8 +59,8 @@ scale = 1, 1, 1
 {MeshComponent}
 path = assets/models/Cube.obj
 
-{TextureComponent}
-path = assets/Texture/texturetest.png
+{MaterialComponent}
+path=assets/materials/Red.mat
 
 
 [entity]

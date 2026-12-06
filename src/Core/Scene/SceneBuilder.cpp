@@ -4,13 +4,14 @@
 #include "SceneData.h"
 #include "Assets/MeshManager.h"
 #include "Assets/TextureManager.h"
+#include "Assets/MaterialManager.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/MeshComponent.h"
-#include "ECS/Components/TextureComponent.h"
 #include "ECS/Components/LevelObjectTag.h"
 #include "ECS/Components/CameraComponent.h"
 #include "ECS/Components/PlayerComponent.h"
 #include "ECS/Components/GoalTag.h"
+#include "ECS/Components/MaterialComponent.h"
 
 #include <glm/trigonometric.hpp>
 #include <iostream>
@@ -50,7 +51,7 @@ static glm::vec3 readVec3Property(const SceneComponentData& componentData, const
     return result;
 }
 
-void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManager& meshManager, TextureManager& textureManager)
+void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManager& meshManager, TextureManager& textureManager, MaterialManager& materialManager)
 {
     for (const SceneEntityData& entityData : data.entities)
     {
@@ -90,21 +91,21 @@ void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManage
 
                 entity.set<MeshComponent>(meshComponent);
             }
-            else if (componentData.type == "TextureComponent")
+            else if (componentData.type == "MaterialComponent")
             {
                 auto it = componentData.properties.find("path");
-
+                
                 if (it == componentData.properties.end() || it->second.empty())
                 {
-                    std::cerr << "[SceneBuilder] Missing texture path!\n";
+                    entity.set<MaterialComponent>({});
                     continue;
                 }
-
-                Texture* texture = textureManager.loadTexture(it->second);
-
-                if (texture)
+                
+                Material* material = materialManager.loadMaterial(it->second, textureManager);
+                
+                if (material)
                 {
-                    entity.set<TextureComponent>({texture});
+                    entity.set<MaterialComponent>({material});
                 }
             }
             else if (componentData.type == "PlayerComponent")

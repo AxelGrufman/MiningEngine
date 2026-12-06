@@ -3,6 +3,7 @@
 #include "PanelManager.h"
 #include "Panels/HierarchyPanel.h"
 #include "Panels/EditorPanel.h"
+#include "Panels/InspectorPanel.h"
 
 #include <imgui.h>
 
@@ -28,6 +29,11 @@ void Topbar::draw(PanelManager& panelManager)
             if (ImGui::MenuItem("New Editor"))
             {
                 panelManager.createPanel<EditorPanel>();
+            }
+            
+            if (ImGui::MenuItem("New Inspector"))
+            {
+                panelManager.createPanel<InspectorPanel>();
             }
 
             ImGui::EndMenu();

@@ -2,12 +2,15 @@
 
 #include "Scene/Scene.h"
 #include "Assets/MeshManager.h"
-#include <filesystem>
+#include "Assets/MaterialManager.h"
+#include "Assets/TextureManager.h"
 #include "ECS/Components/LevelObjectTag.h"
 #include "ECS/Components/NameComponent.h"
 #include "ECS/Components/PlayerComponent.h"
 #include "ECS/Components/MeshComponent.h"
-#include "ECS/Components/TextureComponent.h"
+#include "ECS/Components/MaterialComponent.h"
+
+#include <filesystem>
 
 flecs::entity EditorEntityActions::createEmpty(Scene& scene, const std::string& name)
 {
@@ -75,7 +78,41 @@ flecs::entity EditorEntityActions::createFromMesh(Scene& scene,MeshManager& mesh
     meshComponent.mesh = mesh;
 
     entity.set<MeshComponent>(meshComponent);
-    entity.set<TextureComponent>({});
+    entity.set<MaterialComponent>({});
 
     return entity;
+}
+
+bool EditorEntityActions::assignMesh(flecs::entity entity, MeshManager& meshManager, const std::string& meshPath)
+{
+    if (entity.id() == 0 || !entity.is_alive() || !entity.has<LevelObjectTag>() || !entity.has<MeshComponent>() || meshPath.empty())
+    {
+        return false;
+    }
+
+    Mesh* mesh = meshManager.loadMesh(meshPath);
+
+    if (!mesh)
+        return false;
+
+    entity.get_mut<MeshComponent>().mesh = mesh;
+
+    return true;
+}
+
+bool EditorEntityActions::assignMaterial(flecs::entity entity, MaterialManager& materialManager, TextureManager& textureManager, const std::string& materialPath)
+{
+    if (entity.id() == 0 || !entity.is_alive() || !entity.has<LevelObjectTag>() || !entity.has<MaterialComponent>() || materialPath.empty())
+    {
+        return false;
+    }
+
+    Material* material = materialManager.loadMaterial(materialPath, textureManager);
+
+    if (!material)
+        return false;
+
+    entity.get_mut<MaterialComponent>().material = material;
+
+    return true;
 }

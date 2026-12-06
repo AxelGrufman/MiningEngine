@@ -8,10 +8,7 @@
 class EditorPanel : public Panel
 {
 public:
-    explicit EditorPanel(unsigned int id) : Panel(id, "Editor")
-    {
-    }
-    
+    explicit EditorPanel(unsigned int id) : Panel(id, "Editor"){}
     void draw(EditorContext& context) override;
     void shutdown() override;
 

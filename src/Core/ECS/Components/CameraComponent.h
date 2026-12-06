@@ -18,6 +18,19 @@ public:
 
     void setProjectionMode(ProjectionMode mode);
     void setAspectRatio(float aspect);
+    
+    ProjectionMode getProjectionMode() const;
+    float getFieldOfView() const;
+    float getOrthographicSize() const;
+    float getNearPlane() const;
+    float getFarPlane() const;
+    
+    void setFieldOfView(float fov);
+    void setOrthographicSize(float size);
+    void setNearPlane(float near);
+    void setFarPlane(float far);
+    
+    
 
 private:
 

@@ -8,6 +8,7 @@
 #include "Input/InputSystem.h"
 #include "Input/InputMappingManager.h"
 #include "Assets/TextureManager.h"
+#include "Assets/MaterialManager.h"
 
 struct EngineContext
 {
@@ -17,6 +18,7 @@ struct EngineContext
     Shader shader;
     MeshManager meshManager;
     TextureManager textureManager;
+    MaterialManager materialManager;
     InputSystem input;
     InputMappingManager inputMappings;
 };
