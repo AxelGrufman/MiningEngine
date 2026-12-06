@@ -27,3 +27,13 @@ flecs::entity Scene::createEntity(const std::string& name)
 
     return entity;
 }
+
+void Scene::setName(const std::string& name)
+{
+    this->name = name;
+}
+
+const std::string& Scene::getName() const
+{
+    return name;
+}

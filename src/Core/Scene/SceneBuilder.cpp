@@ -51,8 +51,25 @@ static glm::vec3 readVec3Property(const SceneComponentData& componentData, const
     return result;
 }
 
+static float readFloatProperty(const SceneComponentData& componentData, const std::string& key, float defaultValue)
+{
+    auto it = componentData.properties.find(key);
+
+    if (it == componentData.properties.end())
+        return defaultValue;
+
+    std::istringstream stream(it->second);
+    float value;
+
+    if ((stream >> value) && (stream >> std::ws).eof())
+        return value;
+
+    return defaultValue;
+}
+
 void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManager& meshManager, TextureManager& textureManager, MaterialManager& materialManager)
 {
+    scene.setName(data.name);
     for (const SceneEntityData& entityData : data.entities)
     {
         flecs::entity entity = scene.createEntity(entityData.name);
@@ -71,21 +88,14 @@ void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManage
             }
             else if (componentData.type == "MeshComponent")
             {
+                MeshComponent meshComponent;
                 auto it = componentData.properties.find("path");
 
-                if (it == componentData.properties.end() || it->second.empty())
+                if (it != componentData.properties.end() && !it->second.empty())
                 {
-                    std::cerr << "[SceneBuilder] Missing mesh path!\n";
-                    continue;
+                    meshComponent.mesh = meshManager.loadMesh(it->second);
                 }
 
-                Mesh* mesh = meshManager.loadMesh(it->second);
-
-                if (!mesh)
-                    continue;
-
-                MeshComponent meshComponent;
-                meshComponent.mesh = mesh;
                 meshComponent.localScale = readVec3Property(componentData, "localScale", glm::vec3{1.0f});
                 meshComponent.localRotation = glm::radians(readVec3Property(componentData, "localRotation", glm::vec3{0.0f}));
 
@@ -110,29 +120,54 @@ void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManage
             }
             else if (componentData.type == "PlayerComponent")
             {
+                PlayerComponent player;
                 auto it = componentData.properties.find("playerIndex");
 
-                if (it == componentData.properties.end())
+                if (it != componentData.properties.end())
                 {
-                    std::cerr << "[SceneBuilder] Missing player index!\n";
-                    continue;
-                }
+                    std::istringstream stream(it->second);
+                    int playerIndex;
 
-                std::istringstream stream(it->second);
-                int playerIndex = 0;
-
-                if ((stream >> playerIndex) && (stream >> std::ws).eof() && playerIndex > 0)
-                {
-                    entity.set<PlayerComponent>({playerIndex});
+                    if ((stream >> playerIndex) && (stream >> std::ws).eof() && playerIndex >= 0)
+                    {
+                        player.playerIndex = playerIndex;
+                    }
+                    else
+                    {
+                        std::cerr << "[SceneBuilder] Invalid player index!\n";
+                    }
                 }
-                else
-                {
-                    std::cerr << "[SceneBuilder] Invalid player index!\n";
-                }
+                entity.set<PlayerComponent>(player);
             }
             else if (componentData.type == "CameraComponent")
             {
-                entity.set<CameraComponent>({});
+                CameraComponent camera;
+
+                auto it = componentData.properties.find("projectionMode");
+                if (it != componentData.properties.end() && it->second == "Orthographic")
+                {
+                    camera.setProjectionMode(CameraComponent::ProjectionMode::Orthographic);
+                }
+
+                camera.setFieldOfView(readFloatProperty(componentData, "fieldOfView", camera.getFieldOfView()));
+                camera.setOrthographicSize(readFloatProperty(componentData, "orthographicSize", camera.getOrthographicSize()));
+                float nearPlane = readFloatProperty(componentData, "nearPlane", camera.getNearPlane());
+                float farPlane = readFloatProperty(componentData, "farPlane", camera.getFarPlane());
+
+                if (nearPlane > 0.0f && farPlane > nearPlane)
+                {
+                    if (farPlane <= camera.getNearPlane())
+                    {
+                        camera.setNearPlane(nearPlane);
+                        camera.setFarPlane(farPlane);
+                    }
+                    else
+                    {
+                        camera.setFarPlane(farPlane);
+                        camera.setNearPlane(nearPlane);
+                    }
+                }
+                entity.set<CameraComponent>(camera);
             }
             else if (componentData.type == "GoalTag")
             {

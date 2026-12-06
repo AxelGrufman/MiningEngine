@@ -126,9 +126,6 @@ int main()
 	editor.bindMouseMotion("Look");
 	editor.bindKey("Perspective", GLFW_KEY_P);
 	editor.bindKey("Orthographic", GLFW_KEY_O);
-	editor.bindKey("LoadScene1", GLFW_KEY_1);
-	editor.bindKey("LoadScene2", GLFW_KEY_2);
-	editor.bindKey("LoadScene3", GLFW_KEY_3);
 	
 	context.inputMappings.addContext(editor);
 	
@@ -143,7 +140,6 @@ int main()
 	FlyingCameraController player2CameraController;
 	bool editorLooking = false;
 	bool splitScreenEnabled = false;
-	int requestedScene = 0;
 	
 	flecs::entity editorCameraEntity = scene.createEntity("EditorCamera");
 	editorCameraEntity.set<CameraComponent>({});
@@ -284,18 +280,6 @@ int main()
 			editorCameraController.applyLook(transform, event.value);
 		}
 	});
-	context.inputMappings.subscribe("Editor", "LoadScene1", InputPhase::Started, [&](const InputActionEvent&)
-	{
-		requestedScene = 1;
-	});
-	context.inputMappings.subscribe("Editor", "LoadScene2", InputPhase::Started, [&](const InputActionEvent&)
-	{
-		requestedScene = 2;
-	});
-	context.inputMappings.subscribe("Editor", "LoadScene3", InputPhase::Started, [&](const InputActionEvent&)
-	{
-		requestedScene = 3;
-	});
 	context.inputMappings.subscribe( "Player1", "Look", InputPhase::Performed, [&](const InputActionEvent& event)
 	{
 		if (!isValidPlayer(player1Entity))
@@ -352,7 +336,8 @@ int main()
 		return -1;
 	}
 	
-	auto sceneData = SceneLoader::load("game://Scenes/scene1.mscene");
+	const std::string startupScenePath = "game://Scenes/scene1.mscene";
+	auto sceneData = SceneLoader::load(startupScenePath);
 
 	if (sceneData)
 	{
@@ -380,7 +365,26 @@ int main()
 	};
 	
 	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager,{}, renderEditorScene};
-		
+	if (sceneData)
+	{
+		editorContext.currentScenePath = startupScenePath;
+	}
+	
+	editorContext.renderGameScene = [&](flecs::entity cameraEntity, int width, int height)
+	{
+		if (width <= 0 || height <= 0)
+			return;
+
+		if (!cameraEntity.is_alive() || !cameraEntity.has<CameraComponent>() || !cameraEntity.has<TransformComponent>())
+		{
+			return;
+		}
+		auto camera = cameraEntity.get<CameraComponent>();
+		const auto& transform = cameraEntity.get<TransformComponent>();
+		camera.setAspectRatio(static_cast<float>(width) / height);
+		context.renderer.renderScene(scene, camera, transform, context.shader,{cameraEntity});
+	};
+	
 	while (engine.isRunning())
 	{
 		double currentTime = glfwGetTime();
@@ -399,6 +403,7 @@ int main()
 			{
 				if (engine.getMode() == EngineMode::Editor)
 				{
+					findPlayers();
 					if (!isValidPlayer(player1Entity))
 					{
 						std::cerr << "Cannot enter play mode: No valid Player 1!\n";
@@ -434,28 +439,8 @@ int main()
 			}
 		}
 
-
 		context.inputMappings.process(context.input, blockKeyboard);
 		context.input.clearEvents();
-		
-		if (requestedScene != 0)
-		{
-			const std::string scenePaths[] = {"game://Scenes/scene1.mscene", "game://Scenes/scene2.mscene", "game://Scenes/scene3.mscene"};
-			auto data = SceneLoader::load(scenePaths[requestedScene - 1]);
-
-			if (data && !data->name.empty())
-			{
-				scene.clearLevelObjects();
-				SceneBuilder::buildEntities(scene, *data, context.meshManager, context.textureManager, context.materialManager);
-				findPlayers();
-				std::cout << "Switched to scene: " << data->name << '\n';
-			}
-			else
-			{
-				std::cerr << "Failed to switch scene!\n";
-			}
-			requestedScene = 0;
-		}
 		
 		if (engine.getMode() == EngineMode::Play && scriptEngine.isSessionStarted())
 		{
@@ -480,54 +465,12 @@ int main()
 
 			std::cerr << "Split-screen disabled: Player 2 is invalid!\n";
 		}
+		
 		int width, height;
 		glfwGetFramebufferSize(window, &width, &height);
-
-		if (width <= 0 || height <= 0)
-			continue;
-
-		glClearColor(0.4f, 0.3f, 0.2f, 1.0f);
+		glViewport(0, 0, width, height);
+		glClearColor(0.1f, 0.1f, 0.1f, 1.0f);
 		glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
-		if (engine.getMode() == EngineMode::Play && splitScreenEnabled)
-		{
-			int bottomHeight = height / 2;
-			int topHeight = height - bottomHeight;
-
-			// Player 1 - Top
-			glViewport(0, bottomHeight, width, topHeight);
-			auto& P1camera = player1Entity.get_mut<CameraComponent>();
-			const auto& P1transform = player1Entity.get<TransformComponent>();
-			P1camera.setAspectRatio(static_cast<float>(width) / topHeight);
-			context.renderer.renderScene(scene, P1camera, P1transform, context.shader, {player1Entity});
-			
-			// Player 2 - Bottom
-			glViewport(0, 0, width, bottomHeight);
-			auto& P2camera = player2Entity.get_mut<CameraComponent>();
-			const auto& P2transform = player2Entity.get<TransformComponent>();
-			P2camera.setAspectRatio(static_cast<float>(width) / bottomHeight);
-			context.renderer.renderScene(scene, P2camera, P2transform, context.shader, {player2Entity});
-		}
-		else
-		{
-			glViewport(0, 0, width, height);
-			bool isEditor = engine.getMode() == EngineMode::Editor;
-
-			flecs::entity activeEntity = isEditor ? editorCameraEntity : player1Entity;
-			auto& activeCamera = activeEntity.get_mut<CameraComponent>();
-			const auto& activeTransform = activeEntity.get<TransformComponent>();
-
-			activeCamera.setAspectRatio(static_cast<float>(width) / height);
-			if (isEditor)
-			{
-				context.renderer.renderScene(scene, activeCamera, activeTransform, context.shader);
-				context.renderer.renderCameraMarkers(scene, activeCamera, activeTransform, context.shader, cameraMarkerMesh, editorCameraEntity);
-			}
-			else
-			{
-				context.renderer.renderScene(scene, activeCamera, activeTransform, context.shader, {player1Entity});
-			}
-		}
 
 		editorUI.beginFrame();
 		editorContext.canEditScene = engine.getMode() == EngineMode::Editor;

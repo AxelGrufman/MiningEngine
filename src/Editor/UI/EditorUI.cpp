@@ -4,6 +4,7 @@
 #include "Panels/EditorPanel.h"
 #include "Panels/InspectorPanel.h"
 #include "Panels/ContentDrawerPanel.h"
+#include "Panels/GamePanel.h"
 #include "../EditorContext.h"
 
 #include <imgui.h>
@@ -39,6 +40,7 @@ bool EditorUI::initialize(GLFWwindow* window)
     panelManager.createPanel<EditorPanel>();
     panelManager.createPanel<InspectorPanel>();
     panelManager.createPanel<ContentDrawerPanel>();
+    panelManager.createPanel<GamePanel>();
     
     return true;
 }
@@ -65,7 +67,7 @@ void EditorUI::draw(EditorContext& context)
 {
     context.validateSelection();
     
-    topbar.draw(panelManager);
+    topbar.draw(panelManager, context);
     dockspace.draw();
 
     panelManager.draw(context);

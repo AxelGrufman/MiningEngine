@@ -3,6 +3,7 @@
 #include <functional>
 #include <flecs.h>
 #include <vector>
+#include <string>
 
 class Scene;
 class MeshManager;
@@ -19,9 +20,18 @@ public:
     
     std::vector<flecs::entity> selectedEntities;
     std::function<void(int, int)> renderEditorScene;
+    std::function<void(flecs::entity, int, int)> renderGameScene;
     bool canEditScene = true;
+
     
     void validateSelection();
     void deleteSelection();
     void duplicateSelection();
+    
+    bool loadScene(const std::string& scenePath);
+    std::string currentScenePath;
+    
+    bool saveScene();
+    bool reloadScene();
+    bool createScene(const std::string& sceneName);
 };

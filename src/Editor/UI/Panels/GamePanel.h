@@ -1,17 +1,18 @@
 #pragma once
 
+#include "../Panel.h"
 #include "Rendering/Framebuffer.h"
+#include <flecs.h>
 
-#include <functional>
-
-class GamePanel
+class GamePanel : public Panel
 {
 public:
-    void draw(const std::function<void(int, int)>& renderScene);
-    void shutdown();
+    explicit GamePanel(unsigned int id) : Panel(id, "Game") {}
+
+    void draw(EditorContext& context) override;
+    void shutdown() override;
 
 private:
     Framebuffer framebuffer;
+    flecs::entity selectedCamera;
 };
-
-

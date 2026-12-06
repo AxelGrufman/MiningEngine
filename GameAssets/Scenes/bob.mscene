@@ -1,0 +1,68 @@
+# MiningEngine Scene
+
+[scene]
+name = bob
+
+[entity]
+name = Knight
+
+{TransformComponent}
+position = 3.79999995, 0.699999988, 0
+rotation = 0, -111.5, 0
+scale = 1, 1, 1
+
+{MeshComponent}
+path = game://Models/Knight.obj
+localScale = 2.5, 2.5, 2.5
+localRotation = 0, 0, 0
+
+[entity]
+name = Sphere
+
+{TransformComponent}
+position = -4.0999999, 2.70000005, 0
+rotation = 0.5, 0, 0
+scale = 1, 1, 1
+
+{MeshComponent}
+path = engine://Primitives/Sphere.obj
+localScale = 1, 1, 1
+localRotation = 0, 0, 0
+
+{MaterialComponent}
+path = game://Materials/Red.mat
+
+[entity]
+name = Cube
+
+{TransformComponent}
+position = 0, 0, 0
+rotation = 0, 0, 0
+scale = 1, 1, 1
+
+{MeshComponent}
+path = engine://Primitives/Cube.obj
+localScale = 1, 1, 1
+localRotation = 0, 0, 0
+
+{MaterialComponent}
+path = game://Materials/Red.mat
+
+[entity]
+name = Player
+
+{TransformComponent}
+position = -4.40634012, 1.57637882, 0.023166351
+rotation = 89, 122.728218, 0
+scale = 1, 1, 1
+
+{PlayerComponent}
+playerIndex = 1
+
+{CameraComponent}
+projectionMode = Orthographic
+fieldOfView = 60
+orthographicSize = 3.5
+nearPlane = 0.0399999991
+farPlane = 100
+
