@@ -1,24 +1,33 @@
-# MiningEngine Scene 1
+# MiningEngine Scene
 
 [scene]
 name = Training Ground
 
 [entity]
-name = Player1
+name = Sphere
 
 {TransformComponent}
-position = 0, 1, 5
-rotation = 0, 0, 0
+position = -2, 1, 0
+rotation = 0, 45, 0
 scale = 1, 1, 1
-
-{PlayerComponent}
-playerIndex = 1
-
-{CameraComponent}
 
 {MeshComponent}
 path = game://Models/Sphere.obj
-localScale = 0.2, 0.2, 0.2
+localScale = 1, 1, 1
+localRotation = 0, 0, 0
+
+[entity]
+name = Sphere
+
+{TransformComponent}
+position = -2, 5, 0
+rotation = 0, 45, 0
+scale = 0.5, 0.5, 0.5
+
+{MeshComponent}
+path = game://Models/Sphere.obj
+localScale = 1, 1, 1
+localRotation = 0, 0, 0
 
 [entity]
 name = Player2
@@ -28,14 +37,20 @@ position = 2, 1, 5
 rotation = 0, 0, 0
 scale = 1, 1, 1
 
+{MeshComponent}
+path = game://Models/Sphere.obj
+localScale = 0.200000003, 0.200000003, 0.200000003
+localRotation = 0, 0, 0
+
 {PlayerComponent}
 playerIndex = 2
 
 {CameraComponent}
-
-{MeshComponent}
-path = game://Models/Sphere.obj
-localScale = 0.2, 0.2, 0.2
+projectionMode = Perspective
+fieldOfView = 45
+orthographicSize = 3.5
+nearPlane = 0.100000001
+farPlane = 100
 
 [entity]
 name = Goal
@@ -57,28 +72,35 @@ scale = 1, 1, 1
 
 {MeshComponent}
 path = game://Models/Cube.obj
+localScale = 1, 1, 1
+localRotation = 0, 0, 0
 
 {MaterialComponent}
 path = game://Materials/Red.mat
 
 [entity]
-name = Sphere
+name = Player1
 
 {TransformComponent}
-position = -2, 1, 0
-rotation = 0, 45, 0
+position = 10, 5, 3
+rotation = 0, 0, 0
 scale = 1, 1, 1
 
 {MeshComponent}
 path = game://Models/Sphere.obj
+localScale = 0.200000003, 0.200000003, 0.200000003
+localRotation = 0, 0, 0
 
-[entity]
-name = Sphere
+{PlayerComponent}
+playerIndex = 1
 
-{TransformComponent}
-position = -2, 5, 0
-rotation = 0, 45, 0
-scale = 0.5, 0.5, 0.5
+{CameraComponent}
+projectionMode = Perspective
+fieldOfView = 45
+orthographicSize = 3.5
+nearPlane = 0.100000001
+farPlane = 100
 
-{MeshComponent}
-path = game://Models/Sphere.obj
+{ScriptComponent}
+type = MiningGame.ReloadTest
+

@@ -22,6 +22,8 @@ public:
     {
         return context;
     }
+    
+    bool initializeScripting();
 
 private:
     EngineMode currentMode = EngineMode::Editor;

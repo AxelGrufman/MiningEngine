@@ -11,10 +11,14 @@ public:
     explicit ComponentDrawer(const std::string& displayName, bool removable = true, bool disableable = true);
     virtual ~ComponentDrawer() = default;
 
-    bool draw(EditorContext& context, flecs::entity entity);
+    bool draw(EditorContext& context, flecs::entity entity, flecs::id componentID);
 
 protected:
-    virtual void drawContent(EditorContext& context, flecs::entity entity) = 0;
+    virtual std::string getDisplayName(flecs::id componentID) const
+    {
+        return displayName;
+    }
+    virtual void drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID) = 0;
 
 private:
     std::string displayName;

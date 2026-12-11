@@ -5,9 +5,9 @@
 
 #include <imgui.h>
 
-CameraDrawer::CameraDrawer(): ComponentDrawer("Material component", true, true){}
+CameraDrawer::CameraDrawer(): ComponentDrawer("Camera component", true, true){}
 
-void CameraDrawer::drawContent(EditorContext& context, flecs::entity entity)
+void CameraDrawer::drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     auto& camera = entity.get_mut<CameraComponent>();
 

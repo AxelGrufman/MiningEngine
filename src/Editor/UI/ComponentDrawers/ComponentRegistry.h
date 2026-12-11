@@ -14,9 +14,10 @@ struct ComponentEntry
 
     std::unique_ptr<ComponentDrawer> drawer;
 
-    std::function<bool(flecs::entity)> hasComponent;
-    std::function<void(flecs::entity)> addComponent;
-    std::function<void(flecs::entity)> removeComponent;
+    std::function<std::vector<flecs::id>(flecs::entity)> getComponentIDs;
+    std::function<std::vector<std::string>(EditorContext&, flecs::entity)> getAddableComponentNames;
+    std::function<void(flecs::entity, const std::string&)> addComponent;
+    std::function<void(flecs::entity, flecs::id)> removeComponent;
 
     bool removable = true;
 };
@@ -36,19 +37,30 @@ public:
         entry.name = name;
         entry.drawer = std::make_unique<TDrawer>();
         entry.removable = removable;
-
-        entry.hasComponent = [](flecs::entity entity)
+        
+        entry.getComponentIDs = [](flecs::entity entity) -> std::vector<flecs::id>
         {
-            return entity.has<TComponent>();
+            if (!entity.has<TComponent>())
+                return {};
+
+            return {entity.world().id<TComponent>()};
         };
 
-        entry.addComponent = [](flecs::entity entity)
+        entry.getAddableComponentNames = [name](EditorContext&, flecs::entity entity) -> std::vector<std::string>
+        {
+            if (entity.has<TComponent>())
+                return {};
+
+            return {name};
+        };
+
+        entry.addComponent = [](flecs::entity entity, const std::string&)
         {
             if (!entity.has<TComponent>())
                 entity.set<TComponent>(TComponent{});
         };
 
-        entry.removeComponent = [removable](flecs::entity entity)
+        entry.removeComponent = [removable](flecs::entity entity, flecs::id)
         {
             if (removable && entity.has<TComponent>())
                 entity.remove<TComponent>();
@@ -56,6 +68,8 @@ public:
 
         entries.push_back(std::move(entry));
     }
+    
+    void registerScripts();
 
 private:
     std::vector<ComponentEntry> entries;

@@ -24,6 +24,7 @@ InspectorPanel::InspectorPanel(unsigned int id) : Panel(id, "Inspector")
     componentRegistry.registerComponent<MaterialComponent, MaterialDrawer>("Material");
     componentRegistry.registerComponent<PlayerComponent, PlayerDrawer>("Player");
     componentRegistry.registerComponent<CameraComponent, CameraDrawer>("Camera");
+    componentRegistry.registerScripts();
 }
 
 void InspectorPanel::draw(EditorContext& context)
@@ -58,11 +59,11 @@ void InspectorPanel::drawEntity(EditorContext& context, flecs::entity entity)
     
     for (const auto& entry : componentRegistry.getEntries())
     {
-        if (entry.hasComponent(entity))
+        for (const auto& componentID : entry.getComponentIDs(entity))
         {
-            if (entry.drawer->draw(context, entity) && context.canEditScene)
+            if (entry.drawer->draw(context, entity, componentID) && context.canEditScene)
             {
-                entry.removeComponent(entity);
+                entry.removeComponent(entity, componentID);
             }
         }
     }
@@ -81,12 +82,12 @@ void InspectorPanel::drawEntity(EditorContext& context, flecs::entity entity)
     {
         for (const auto& entry : componentRegistry.getEntries())
         {
-            if (entry.hasComponent(entity))
-                continue;
-
-            if (ImGui::MenuItem(entry.name.c_str()))
+            for (const auto& componentName : entry.getAddableComponentNames(context, entity))
             {
-                entry.addComponent(entity);
+                if (ImGui::MenuItem(componentName.c_str()))
+                {
+                    entry.addComponent(entity, componentName);
+                }
             }
         }
 

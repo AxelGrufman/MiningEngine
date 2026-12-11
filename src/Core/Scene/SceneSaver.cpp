@@ -13,6 +13,7 @@
 #include "ECS/Components/PlayerComponent.h"
 #include "ECS/Components/CameraComponent.h"
 #include "ECS/Components/GoalTag.h"
+#include "ECS/Components/ScriptComponent.h"
 
 #include <glm/trigonometric.hpp>
 #include <iomanip>
@@ -109,6 +110,14 @@ bool SceneSaver::save(const Scene& scene, const std::string& filePath, const Mes
         {
             file << "{GoalTag}\n\n";
         }
+        
+        entity.each(entity.world().id<ScriptComponent>().raw_id(), flecs::Wildcard, [&](flecs::id componentID)
+        {
+            auto scriptIdentity = componentID.second();
+
+             file << "{ScriptComponent}\n";
+             file << "type = " << scriptIdentity.name().c_str() << "\n\n";
+        });
     });
     
     

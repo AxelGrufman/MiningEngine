@@ -13,7 +13,7 @@
 
 MeshDrawer::MeshDrawer() : ComponentDrawer("Mesh component", true, true){}
 
-void MeshDrawer::drawContent(EditorContext& context, flecs::entity entity)
+void MeshDrawer::drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     auto& mesh = entity.get_mut<MeshComponent>();
 

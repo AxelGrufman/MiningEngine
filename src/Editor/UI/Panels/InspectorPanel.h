@@ -3,6 +3,7 @@
 #include "../Panel.h"
 
 #include "../ComponentDrawers/ComponentRegistry.h"
+#include "../ComponentDrawers/ScriptDrawer.h"
 
 #include <flecs.h>
 #include <vector>

@@ -10,7 +10,7 @@
 
 MaterialDrawer::MaterialDrawer() : ComponentDrawer("Material component", true, true){}
 
-void MaterialDrawer::drawContent(EditorContext& context, flecs::entity entity)
+void MaterialDrawer::drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     ImGui::Text("Material");
     const auto& component = entity.get<MaterialComponent>();

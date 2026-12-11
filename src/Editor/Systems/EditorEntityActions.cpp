@@ -4,12 +4,15 @@
 #include "Assets/MeshManager.h"
 #include "Assets/MaterialManager.h"
 #include "Assets/TextureManager.h"
+#include "Scripting/ScriptTypeRegistry.h"
 #include "ECS/Components/LevelObjectTag.h"
 #include "ECS/Components/NameComponent.h"
 #include "ECS/Components/PlayerComponent.h"
 #include "ECS/Components/MeshComponent.h"
 #include "ECS/Components/MaterialComponent.h"
+#include "ECS/Components/ScriptComponent.h"
 
+#include <algorithm>
 #include <filesystem>
 
 flecs::entity EditorEntityActions::createEmpty(Scene& scene, const std::string& name)
@@ -113,6 +116,38 @@ bool EditorEntityActions::assignMaterial(flecs::entity entity, MaterialManager& 
         return false;
 
     entity.get_mut<MaterialComponent>().material = material;
+
+    return true;
+}
+
+bool EditorEntityActions::attachScript(flecs::entity entity, const std::string& scriptType)
+{
+    if (entity.id() == 0 || !entity.is_alive() || !entity.has<LevelObjectTag>() || scriptType.empty())
+        return false;
+
+    auto world = entity.world();
+    auto scriptIdentity = ScriptTypeRegistry::getOrRegister(world, scriptType);
+
+    if (!scriptIdentity.is_alive() || entity.has<ScriptComponent>(scriptIdentity.id()))
+        return false;
+
+    entity.add<ScriptComponent>(scriptIdentity.id());
+
+    return true;
+}
+
+bool EditorEntityActions::removeScript(flecs::entity entity, const std::string& scriptType)
+{
+    if (entity.id() == 0 || !entity.is_alive() || !entity.has<LevelObjectTag>() || scriptType.empty())
+        return false;
+
+    auto world = entity.world();
+    auto scriptIdentity = ScriptTypeRegistry::find(world, scriptType);
+
+    if (!scriptIdentity.is_alive() || !entity.has<ScriptComponent>(scriptIdentity.id()))
+        return false;
+
+    entity.remove<ScriptComponent>(scriptIdentity.id());
 
     return true;
 }

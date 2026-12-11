@@ -56,4 +56,27 @@ internal sealed class ScriptRegistry
 
         return null;
     }
+    
+    internal string[] DiscoverScripts()
+    {
+        List<string> discoveredScripts = new();
+
+        foreach (Type type in assembly.GetTypes())
+        {
+            if (!type.IsClass || type.IsAbstract || type.ContainsGenericParameters || !typeof(Script).IsAssignableFrom(type))
+                continue;
+
+            if (type.GetConstructor(Type.EmptyTypes) == null)
+                continue;
+
+            if (type.FullName == null)
+                continue;
+
+            discoveredScripts.Add(type.FullName);
+        }
+
+        discoveredScripts.Sort(StringComparer.Ordinal);
+
+        return discoveredScripts.ToArray();
+    }
 }

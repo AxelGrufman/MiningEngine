@@ -5,14 +5,15 @@
 
 ComponentDrawer::ComponentDrawer(const std::string& displayName, bool removable,  bool disableable) : displayName(displayName),removable(removable),disableable(disableable){}
 
-bool ComponentDrawer::draw(EditorContext& context, flecs::entity entity)
+bool ComponentDrawer::draw(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     bool removeRequested = false;
     
     const float rightEdge = ImGui::GetCursorScreenPos().x + ImGui::GetContentRegionAvail().x;
-    ImGui::PushID(this);
+    const std::string componentKey = std::to_string(entity.id()) + ":" + std::to_string(componentID.raw_id());
+    ImGui::PushID(componentKey.c_str());
     ImGui::BeginGroup();
-    ImGui::TextUnformatted(displayName.c_str());
+    ImGui::TextUnformatted(getDisplayName(componentID).c_str());
     
     if (removable)
     {
@@ -23,7 +24,7 @@ bool ComponentDrawer::draw(EditorContext& context, flecs::entity entity)
     }
     ImGui::Separator();
 
-    drawContent(context, entity);
+    drawContent(context, entity, componentID);
 
     ImGui::EndGroup();
     

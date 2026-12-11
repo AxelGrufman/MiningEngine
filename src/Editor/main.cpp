@@ -25,12 +25,11 @@
 #include "Assets/AssetPaths.h"
 
 #include "Scripting/DotNetHost.h"
-#include "Scripting/ScriptBridge.h"
 #include "Scripting/ScriptEngine.h"
+#include "Systems/EditorEntityActions.h"
 
 #include "UI/EditorUI.h"
 #include "EditorContext.h"
-
 
 void cleanup(GLFWwindow* window, Shader& shader)
 {
@@ -78,23 +77,12 @@ GLFWwindow* createWindow(int width, int height, const char* title)
 int main()
 {
 	SetConsoleOutputCP(CP_UTF8);
-	DotNetHost dotNetHost;
-
-	if (!dotNetHost.initialize())
-	{
-		std::cerr << "Failed to initialize .NET!\n";
-		return -1;
-	}
 	
-	ScriptEngine scriptEngine;
+	Engine engine;
+	EngineContext& context = engine.getContext();
 
-	if (!scriptEngine.initialize(dotNetHost))
-	{
-		std::cerr << "Failed to initialize ScriptEngine!\n";
+	if (!engine.initializeScripting())
 		return -1;
-	}
-
-	//std::cout << "[ScriptEngine] Initialized successfully!\n";
 	
 	GLFWwindow* window = createWindow(800, 600, "MiningEngine");
 	if (!window)
@@ -102,20 +90,26 @@ int main()
 	
 	AssetPaths::initialize("EngineAssets", "GameAssets");
 	
-	Engine engine;
-	EngineContext& context = engine.getContext();
 	Scene scene;
 	context.window = window;
 	context.input.initialize(window);
 	
 	EditorUI editorUI;
-
 	if (!editorUI.initialize(window))
 	{
 		std::cerr << "Failed to initialize EditorUI!\n";
 		return -1;
 	}
+	
+	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager, {}, {}};
+	const auto managedDirectory = DotNetHost::getExecutableDirectory() / "Managed";
 
+	editorContext.scriptBuildManager.emplace(std::filesystem::absolute("src/MiningGame.Managed/MiningGame.csproj"), managedDirectory / "GameBuild", managedDirectory / "Game" / "MiningGame.dll");
+	if (!editorContext.scriptBuildManager->initialize(context.scriptEngine))
+	{
+		std::cerr << "Failed to discover gameplay scripts!\n";
+	}
+	
 	// EDITOR INputs
 	InputMappingContext editor;
 	editor.name = "Editor";
@@ -173,8 +167,7 @@ int main()
 	
 	auto stopPlayMode = [&]()
 	{
-		scriptEngine.stopSession();
-		ScriptBridge::setScene(nullptr);
+		context.scriptEngine.stopSceneSession();
 		engine.stopPlayMode();
 		context.inputMappings.setContextEnabled("Editor", true);
 		context.inputMappings.setContextEnabled("Player1", false);
@@ -184,68 +177,11 @@ int main()
 	
 	auto startScripting = [&]() -> bool
 	{
-		bool hasScripts = false;
-
-		scene.getWorld().each([&](flecs::entity entity, const ScriptComponent& component)
-		{
-			if (!component.scriptTypes.empty())
-			{
-				hasScripts = true;
-			}
-		});
-
-		if (!hasScripts)
-			return true;
-		
-		auto executableDir = DotNetHost::getExecutableDirectory();
-
-		if (executableDir.empty())
+		if (!editorContext.scriptBuildManager)
 			return false;
 
-		auto gamePath = executableDir / "Managed" / "Game" / "MiningGame.dll";
-		auto utf8Path = gamePath.u8string();
-		std::string assemblyPath(utf8Path.begin(), utf8Path.end());
-		ScriptBridge::setScene(&scene);
-
-		if (!scriptEngine.loadSession(assemblyPath))
-		{
-			stopPlayMode();
-			return false;
-		}
-		
-		std::vector<std::pair<EntityHandle, std::string>> attachments;
-
-		scene.getWorld().each([&](flecs::entity entity, const ScriptComponent& component)
-		{
-			EntityHandle handle = ScriptBridge::createEntityHandle(entity.id());
-
-			for (const std::string& typeName : component.scriptTypes)
-			{
-				attachments.emplace_back(handle, typeName);
-			}
-		});
-		
-		for (const auto& [handle, typeName] : attachments)
-		{
-			if (!scriptEngine.attachScript(handle, typeName))
-			{
-				std::cerr << "[ScriptEngine] Failed to attach script: " << typeName << '\n';
-
-				stopPlayMode();
-				return false;
-			}
-		}
-		
-		if (!scriptEngine.startSession())
-		{
-			stopPlayMode();
-			return false;
-		}
-
-		return true;
+		return context.scriptEngine.startSceneSession(scene, editorContext.scriptBuildManager->getActiveAssemblyPath());
 	};
-	
-
 	
 	//-----------Temp inputs subscribs -----{
 	context.inputMappings.subscribe("Editor", "Perspective", InputPhase::Started, [&](const InputActionEvent&)
@@ -364,8 +300,7 @@ int main()
 		context.renderer.renderCameraMarkers(scene, camera, transform, context.shader, cameraMarkerMesh, editorCameraEntity);
 	};
 	
-	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager,{}, renderEditorScene};
-	if (sceneData)
+	editorContext.renderEditorScene = renderEditorScene;if (sceneData)
 	{
 		editorContext.currentScenePath = startupScenePath;
 	}
@@ -383,10 +318,13 @@ int main()
 		const auto& transform = cameraEntity.get<TransformComponent>();
 		camera.setAspectRatio(static_cast<float>(width) / height);
 		context.renderer.renderScene(scene, camera, transform, context.shader,{cameraEntity});
-	};
+	}; 
+	
+	
+	//----------------------------------------------------------------------------------
 	
 	while (engine.isRunning())
-	{
+	{		
 		double currentTime = glfwGetTime();
 		deltaTime = static_cast<float>(currentTime - lastFrameTime);
 		lastFrameTime = currentTime;
@@ -437,14 +375,21 @@ int main()
 				context.inputMappings.setContextEnabled("Player2", splitScreenEnabled);
 				std::cout << "Split-screen: " << (splitScreenEnabled ? "ON" : "OFF") << '\n';
 			}
+			
 		}
 
 		context.inputMappings.process(context.input, blockKeyboard);
 		context.input.clearEvents();
 		
-		if (engine.getMode() == EngineMode::Play && scriptEngine.isSessionStarted())
+		
+		if (engine.getMode() == EngineMode::Editor && editorContext.scriptBuildManager)
 		{
-			if (!scriptEngine.updateSession(deltaTime))
+			editorContext.scriptBuildManager->update(context.scriptEngine);
+		}
+		
+		if (engine.getMode() == EngineMode::Play && context.scriptEngine.isSessionStarted())
+		{
+			if (!context.scriptEngine.updateSession(deltaTime))
 			{
 				std::cerr << "Play mode stopped: Scripting error!\n";
 

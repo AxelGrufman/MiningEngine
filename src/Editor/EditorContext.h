@@ -1,5 +1,8 @@
 #pragma once
 
+#include "Scripting/ScriptBuildManager.h"
+
+#include <optional>
 #include <functional>
 #include <flecs.h>
 #include <vector>
@@ -34,4 +37,6 @@ public:
     bool saveScene();
     bool reloadScene();
     bool createScene(const std::string& sceneName);
+    
+    std::optional<ScriptBuildManager> scriptBuildManager;
 };

@@ -9,6 +9,8 @@
 #include "Input/InputMappingManager.h"
 #include "Assets/TextureManager.h"
 #include "Assets/MaterialManager.h"
+#include "Scripting/DotNetHost.h"
+#include "Scripting/ScriptEngine.h"
 
 struct EngineContext
 {
@@ -21,4 +23,6 @@ struct EngineContext
     MaterialManager materialManager;
     InputSystem input;
     InputMappingManager inputMappings;
+    DotNetHost dotNetHost;
+    ScriptEngine scriptEngine;
 };

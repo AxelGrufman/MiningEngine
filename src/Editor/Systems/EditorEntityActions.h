@@ -19,4 +19,7 @@ public:
     
     static bool assignMesh(flecs::entity entity, MeshManager& meshManager, const std::string& meshPath);
     static bool assignMaterial(flecs::entity entity, MaterialManager& materialManager, TextureManager& textureManager, const std::string& materialPath);
+
+    static bool attachScript(flecs::entity entity, const std::string& scriptType);
+    static bool removeScript(flecs::entity entity, const std::string& scriptType);
 };

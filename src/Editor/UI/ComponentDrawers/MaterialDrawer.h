@@ -8,5 +8,5 @@ public:
     MaterialDrawer();
 
 protected:
-    void drawContent(EditorContext& context, flecs::entity entity) override;
+    void drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID) override;
 };

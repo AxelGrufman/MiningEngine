@@ -5,12 +5,12 @@ namespace MiningGame;
 
 public class PlayerController : Script
 {
-    private void OnStart()
+    private void OnStart()  
     {
         Debug.Log("PlayerController started!");
 
         Transform.Position = new Vector3(10, 5, 3);
-    }
+    } 
 
     private void OnUpdate()
     {

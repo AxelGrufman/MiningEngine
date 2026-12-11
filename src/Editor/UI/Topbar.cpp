@@ -22,15 +22,14 @@ void Topbar::draw(PanelManager& panelManager, EditorContext& context)
         
         if (ImGui::BeginMenu("File"))
         {
-            bool hasScene = context.canEditScene &&
-                            !context.currentScenePath.empty();
+            bool hasScene = context.canEditScene && !context.currentScenePath.empty();
 
-            if (ImGui::MenuItem("Create Scene...", nullptr, false, context.canEditScene))
+            if (ImGui::MenuItem("Create Scene", nullptr, false, context.canEditScene))
             {
                 openCreateScene = true;
             }
 
-            if (ImGui::MenuItem("Load Scene...", nullptr, false, context.canEditScene))
+            if (ImGui::MenuItem("Load Scene", nullptr, false, context.canEditScene))
             {
                 openLoadScene = true;
             }

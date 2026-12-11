@@ -28,3 +28,20 @@ bool Engine::isRunning() const
 {
     return context.window != nullptr && !glfwWindowShouldClose(context.window);
 }
+
+bool Engine::initializeScripting()
+{
+    if (!context.dotNetHost.initialize())
+    {
+        std::cerr << "Failed to initialize .NET!\n";
+        return false;
+    }
+
+    if (!context.scriptEngine.initialize(context.dotNetHost))
+    {
+        std::cerr << "Failed to initialize ScriptEngine!\n";
+        return false;
+    }
+
+    return true;
+}

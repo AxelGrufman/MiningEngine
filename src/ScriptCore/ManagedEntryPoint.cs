@@ -142,4 +142,62 @@ public static class ManagedEntryPoint
             }
         });
     }
+    
+    [UnmanagedCallersOnly]
+    private static int AreUnloadsComplete()
+    {
+        try
+        {
+            return GameAssemblyLoader.AreUnloadsComplete() ? 1 : 0;
+        }
+        catch (Exception exception)
+        {
+            Debug.Log($"[Script Error] {exception}");
+            return 0;
+        }
+    }
+    
+    [UnmanagedCallersOnly]
+    private static int ValidateAssembly(nint assemblyPath)
+    {
+        return ExecuteSafely(() =>
+        {
+            string path = Marshal.PtrToStringUTF8(assemblyPath) ?? throw new ArgumentException("Invalid assembly path.");
+
+            using var loader = new GameAssemblyLoader();
+
+            loader.Load(path);
+
+            loader.Assembly.GetTypes();
+        });
+    }
+    
+    [UnmanagedCallersOnly]
+    private static unsafe int DiscoverScripts(nint assemblyPath, delegate* unmanaged<byte*, void> callback)
+    {
+        if (callback == null)
+            return 0;
+
+        return ExecuteSafely(() =>
+        {
+            string path = Marshal.PtrToStringUTF8(assemblyPath) ?? throw new ArgumentException("Invalid assembly path.");
+
+            using var loader = new GameAssemblyLoader();
+
+            loader.Load(path);
+
+            ScriptRegistry registry = new ScriptRegistry(loader.Assembly);
+
+            foreach (string scriptName in registry.DiscoverScripts())
+            {
+                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(scriptName + "\0");
+
+                fixed (byte* pointer = bytes)
+                {
+                    callback(pointer);
+                }
+            }
+        });
+    }
 }
+

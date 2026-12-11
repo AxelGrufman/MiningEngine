@@ -14,7 +14,7 @@ void main()
 {
     vec3 normal = normalize(vNormal);
     vec3 lightDirection = normalize(uLightDirection);
-    float ambient = 0.2;
+    float ambient = 0.2; 
     
     float diffuse = max(dot(normal, lightDirection), 0.0);
     float brightness = ambient + diffuse * 0.8;

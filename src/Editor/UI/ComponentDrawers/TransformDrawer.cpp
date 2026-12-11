@@ -9,7 +9,7 @@
 
 TransformDrawer::TransformDrawer() : ComponentDrawer("Transform component", false, false){}
 
-void TransformDrawer::drawContent(EditorContext& context, flecs::entity entity)
+void TransformDrawer::drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     auto& transform = entity.get_mut<TransformComponent>();
 

@@ -7,7 +7,7 @@
 
 PlayerDrawer::PlayerDrawer() : ComponentDrawer("Player component", true, true){}
 
-void PlayerDrawer::drawContent(EditorContext& context, flecs::entity entity)
+void PlayerDrawer::drawContent(EditorContext& context, flecs::entity entity, flecs::id componentID)
 {
     auto& player = entity.get_mut<PlayerComponent>();
 

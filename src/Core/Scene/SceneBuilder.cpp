@@ -5,6 +5,7 @@
 #include "Assets/MeshManager.h"
 #include "Assets/TextureManager.h"
 #include "Assets/MaterialManager.h"
+#include "Scripting/ScriptTypeRegistry.h"
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/MeshComponent.h"
 #include "ECS/Components/LevelObjectTag.h"
@@ -12,6 +13,8 @@
 #include "ECS/Components/PlayerComponent.h"
 #include "ECS/Components/GoalTag.h"
 #include "ECS/Components/MaterialComponent.h"
+#include "ECS/Components/ScriptComponent.h"
+
 
 #include <glm/trigonometric.hpp>
 #include <iostream>
@@ -172,6 +175,20 @@ void SceneBuilder::buildEntities(Scene& scene, const SceneData& data, MeshManage
             else if (componentData.type == "GoalTag")
             {
                 entity.add<GoalTag>();
+            }
+            else if (componentData.type == "ScriptComponent")
+            {
+                auto it = componentData.properties.find("type");
+
+                if (it == componentData.properties.end() || it->second.empty())
+                {
+                    std::cerr << "[SceneBuilder] Missing script type!\n";
+                    continue;
+                }
+
+                auto scriptIdentity = ScriptTypeRegistry::getOrRegister(scene.getWorld(), it->second);
+
+                entity.add<ScriptComponent>(scriptIdentity.id());
             }
             else
             {
