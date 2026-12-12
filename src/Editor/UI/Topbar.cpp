@@ -78,6 +78,21 @@ void Topbar::draw(PanelManager& panelManager, EditorContext& context)
 
             ImGui::EndMenu();
         }
+        
+        if (ImGui::BeginMenu("Debug"))
+        {
+            if (ImGui::MenuItem("Save State"))
+            {
+                context.saveState();
+            }
+
+            if (ImGui::MenuItem("Restore State", nullptr, false, context.savedState.has_value()))
+            {
+                context.restoreStateRequested = true;
+            }
+
+            ImGui::EndMenu();
+        }
 
         if (openCreateScene)
         {

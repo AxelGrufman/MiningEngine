@@ -82,6 +82,11 @@ void GamePanel::draw(EditorContext& context)
 
                 framebuffer.unbind();
                 ImGui::Image(static_cast<ImTextureID>(framebuffer.getColorTexture()), ImVec2(width, height), ImVec2(0, 1), ImVec2(1, 0));
+             
+                if (!context.canEditScene && ImGui::IsItemClicked(ImGuiMouseButton_Left))
+                {
+                    context.gameInputCaptureRequested = true;
+                }
             }
         }
         else

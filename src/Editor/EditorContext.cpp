@@ -130,3 +130,24 @@ bool EditorContext::createScene(const std::string& sceneName)
 
     return loadScene(scenePath);
 }
+
+void EditorContext::saveState()
+{
+    savedState = SceneSaver::capture(scene, meshManager, materialManager);
+
+    std::cout << "Saved scene state!\n";
+}
+
+bool EditorContext::restoreState()
+{
+    if (!savedState.has_value())
+        return false;
+
+    selectedEntities.clear();
+    scene.clearLevelObjects();
+
+    SceneBuilder::buildEntities(scene, *savedState, meshManager, textureManager, materialManager);
+
+    std::cout << "Restored scene state!\n";
+    return true;
+}

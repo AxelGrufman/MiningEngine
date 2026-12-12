@@ -4,7 +4,7 @@
 name = Training Ground
 
 [entity]
-name = Sphere
+name = Knight
 
 {TransformComponent}
 position = -2, 1, 0
@@ -12,9 +12,9 @@ rotation = 0, 45, 0
 scale = 1, 1, 1
 
 {MeshComponent}
+localRotation = 0, 0, 0
 path = game://Models/Knight.obj
 localScale = 1, 1, 1
-localRotation = 0, 0, 0
 
 [entity]
 name = Sphere
@@ -25,32 +25,9 @@ rotation = 0, 45, 0
 scale = 0.5, 0.5, 0.5
 
 {MeshComponent}
+localRotation = 0, 0, 0
 path = game://Models/Sphere.obj
 localScale = 1, 1, 1
-localRotation = 0, 0, 0
-
-[entity]
-name = Player2
-
-{TransformComponent}
-position = 2, 1, 5
-rotation = 0, 0, 0
-scale = 1, 1, 1
-
-{MeshComponent}
-path = game://Models/Sphere.obj
-localScale = 0.200000003, 0.200000003, 0.200000003
-localRotation = 0, 0, 0
-
-{PlayerComponent}
-playerIndex = 2
-
-{CameraComponent}
-projectionMode = Perspective
-fieldOfView = 45
-orthographicSize = 3.5
-nearPlane = 0.100000001
-farPlane = 100
 
 [entity]
 name = Goal
@@ -72,8 +49,8 @@ scale = 1, 1, 1
 
 {MeshComponent}
 path = game://Models/Cube.obj
-localScale = 1, 1, 1
 localRotation = 0, 0, 0
+localScale = 1, 1, 1
 
 {MaterialComponent}
 path = game://Materials/Red.mat
@@ -82,14 +59,14 @@ path = game://Materials/Red.mat
 name = Player1
 
 {TransformComponent}
-position = 10, 5, 3
-rotation = 0, 0, 0
+position = 1.01502895, 2.69570589, 7.3924284
+rotation = -1.79602861, 5.61509705, 0
 scale = 1, 1, 1
 
 {MeshComponent}
 path = game://Models/Sphere.obj
-localScale = 0.200000003, 0.200000003, 0.200000003
 localRotation = 0, 0, 0
+localScale = 0.200000003, 0.200000003, 0.200000003
 
 {PlayerComponent}
 playerIndex = 1

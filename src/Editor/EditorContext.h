@@ -3,6 +3,7 @@
 #include "Scripting/ScriptBuildManager.h"
 #include "Systems/ShaderReloadManager.h"
 #include "Systems/AssetReloadManager.h"
+#include "Scene/SceneData.h"
 
 #include <optional>
 #include <functional>
@@ -43,4 +44,10 @@ public:
     std::optional<ScriptBuildManager> scriptBuildManager;
     ShaderReloadManager shaderReloadManager;
     AssetReloadManager assetReloadManager;
+    
+    void saveState();
+    bool restoreState();
+    std::optional<SceneData> savedState;
+    bool restoreStateRequested = false;
+    bool gameInputCaptureRequested = false;
 };

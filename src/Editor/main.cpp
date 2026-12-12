@@ -134,6 +134,7 @@ int main()
 	FlyingCameraController player2CameraController;
 	bool editorLooking = false;
 	bool splitScreenEnabled = false;
+	bool gameInputCaptured = false;
 	
 	flecs::entity editorCameraEntity = scene.createEntity("EditorCamera");
 	editorCameraEntity.set<CameraComponent>({});
@@ -173,6 +174,7 @@ int main()
 		context.inputMappings.setContextEnabled("Player1", false);
 		context.inputMappings.setContextEnabled("Player2", false);
 		splitScreenEnabled = false;
+		gameInputCaptured = false;
 	};
 	
 	auto startScripting = [&]() -> bool
@@ -326,6 +328,30 @@ int main()
 	
 	while (engine.isRunning())
 	{		
+		if (editorContext.restoreStateRequested)
+		{
+			editorContext.restoreStateRequested = false;
+
+			const bool wasPlaying = engine.getMode() == EngineMode::Play;
+
+			if (wasPlaying)
+			{
+				context.scriptEngine.stopSceneSession();
+			}
+
+			editorContext.restoreState();
+			findPlayers();
+
+			if (wasPlaying)
+			{
+				if (!isValidPlayer(player1Entity) || !startScripting())
+				{
+					stopPlayMode();
+				}
+			}
+		}
+		
+		
 		double currentTime = glfwGetTime();
 		deltaTime = static_cast<float>(currentTime - lastFrameTime);
 		lastFrameTime = currentTime;
@@ -335,6 +361,22 @@ int main()
 		
 		for (const KeyEvent& event : context.input.getKeyEvents())
 		{
+			if (engine.getMode() == EngineMode::Play && gameInputCaptured && event.key == GLFW_KEY_F1 && event.action == GLFW_PRESS)
+			{
+				if (context.input.isKeyDown(GLFW_KEY_LEFT_SHIFT) || context.input.isKeyDown(GLFW_KEY_RIGHT_SHIFT))
+				{
+					gameInputCaptured = false;
+
+					glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_NORMAL);
+					context.input.resetMouseTracking();
+
+					context.inputMappings.setContextEnabled("Player1", false);
+					context.inputMappings.setContextEnabled("Player2", false);
+
+					continue;
+				}
+			}
+			
 			if (blockKeyboard && event.action == GLFW_PRESS)
 				continue;
 			
@@ -356,6 +398,7 @@ int main()
 					}
 					
 					engine.enterPlayMode();
+					gameInputCaptured = true;
 					context.inputMappings.setContextEnabled("Editor", false);
 					context.inputMappings.setContextEnabled("Player1", true);
 				}
@@ -373,7 +416,7 @@ int main()
 				}
 				
 				splitScreenEnabled = !splitScreenEnabled;
-				context.inputMappings.setContextEnabled("Player2", splitScreenEnabled);
+				context.inputMappings.setContextEnabled("Player2", splitScreenEnabled && gameInputCaptured);
 				std::cout << "Split-screen: " << (splitScreenEnabled ? "ON" : "OFF") << '\n';
 			}
 			
@@ -424,6 +467,22 @@ int main()
 		editorContext.canEditScene = engine.getMode() == EngineMode::Editor;
 		editorUI.draw(editorContext);
 		editorUI.endFrame();
+		
+		if (editorContext.gameInputCaptureRequested)
+		{
+			editorContext.gameInputCaptureRequested = false;
+
+			if (engine.getMode() == EngineMode::Play && !gameInputCaptured)
+			{
+				gameInputCaptured = true;
+
+				glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_DISABLED);
+				context.input.resetMouseTracking();
+
+				context.inputMappings.setContextEnabled("Player1", true);
+				context.inputMappings.setContextEnabled("Player2", splitScreenEnabled);
+			}
+		}
 		
 		glfwSwapBuffers(window);
 	}
