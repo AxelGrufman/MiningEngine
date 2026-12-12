@@ -271,6 +271,7 @@ int main()
 		cleanup(window, context.shader);
 		return -1;
 	}
+	editorContext.shaderReloadManager.registerShader(context.shader);
 	
 	const std::string startupScenePath = "game://Scenes/scene1.mscene";
 	auto sceneData = SceneLoader::load(startupScenePath);
@@ -381,6 +382,8 @@ int main()
 		context.inputMappings.process(context.input, blockKeyboard);
 		context.input.clearEvents();
 		
+		editorContext.shaderReloadManager.update();
+		editorContext.assetReloadManager.update(context.meshManager, context.textureManager);
 		
 		if (engine.getMode() == EngineMode::Editor && editorContext.scriptBuildManager)
 		{

@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Scripting/ScriptBuildManager.h"
+#include "Systems/ShaderReloadManager.h"
+#include "Systems/AssetReloadManager.h"
 
 #include <optional>
 #include <functional>
@@ -39,4 +41,6 @@ public:
     bool createScene(const std::string& sceneName);
     
     std::optional<ScriptBuildManager> scriptBuildManager;
+    ShaderReloadManager shaderReloadManager;
+    AssetReloadManager assetReloadManager;
 };

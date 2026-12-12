@@ -97,8 +97,6 @@ void Shader::destroy()
 
 bool Shader::load(const std::string& vertexPath, const std::string& fragmentPath)
 {
-    destroy();
-
     std::string vertexSource;
     std::string fragmentSource;
 
@@ -128,8 +126,33 @@ bool Shader::load(const std::string& vertexPath, const std::string& fragmentPath
     if (newProgram == 0)
         return false;
 
+    destroy();
     programID = newProgram;
+    
+    vertexSourcePath = vertexPath;
+    fragmentSourcePath = fragmentPath;
 
     return true;
 }
 
+bool Shader::reload()
+{
+    if (vertexSourcePath.empty() || fragmentSourcePath.empty())
+        return false;
+
+    return load(vertexSourcePath, fragmentSourcePath);
+}
+
+void Shader::markDirty()
+{
+    dirty = true;
+}
+
+void Shader::reloadIfDirty()
+{
+    if (!dirty)
+        return;
+
+    dirty = false;
+    reload();
+}

@@ -5,40 +5,70 @@
 #include <vector>
 #include <glm/glm.hpp>
 #include <cstddef>
+#include <utility>
 
 bool Mesh::setupMesh(const std::vector<Vertex>& vertices, const std::vector<unsigned int>& indices)
 {
-    destroy();
-    indexCount = static_cast<GLsizei>(indices.size());
-    
-    glGenVertexArrays(1, &VAO);
-    glGenBuffers(1, &VBO);
-    glGenBuffers(1, &EBO);
+    if (vertices.empty() || indices.empty())
+        return false;
 
-    if (VAO == 0 || VBO == 0 || EBO == 0)
+    Mesh replacement;
+    replacement.indexCount = static_cast<GLsizei>(indices.size());
+
+    while (glGetError() != GL_NO_ERROR)
+    {
+        std::cerr << "Existing OpenGL error before mesh upload!\n";
+    }
+
+    glGenVertexArrays(1, &replacement.VAO);
+    glGenBuffers(1, &replacement.VBO);
+    glGenBuffers(1, &replacement.EBO);
+
+    if (replacement.VAO == 0 || replacement.VBO == 0 || replacement.EBO == 0)
     {
         std::cerr << "Failed to setup mesh!\n";
-        destroy();
+        replacement.destroy();
         return false;
     }
-    glBindVertexArray(VAO);
 
-    glBindBuffer(GL_ARRAY_BUFFER, VBO);
-    glBufferData( GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
+    glBindVertexArray(replacement.VAO);
 
-    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBindBuffer(GL_ARRAY_BUFFER, replacement.VBO);
+    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(Vertex), vertices.data(), GL_STATIC_DRAW);
+
+    glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, replacement.EBO);
     glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(unsigned int), indices.data(), GL_STATIC_DRAW);
-    
+
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, position));
     glEnableVertexAttribArray(0);
 
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, normal));
     glEnableVertexAttribArray(1);
-    
+
     glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)offsetof(Vertex, uv));
     glEnableVertexAttribArray(2);
-    
-    glBindVertexArray(0);    
+
+    glBindVertexArray(0);
+
+    bool uploadFailed = false;
+
+    while (glGetError() != GL_NO_ERROR)
+        uploadFailed = true;
+
+    if (uploadFailed)
+    {
+        std::cerr << "Failed to upload mesh!\n";
+        replacement.destroy();
+        return false;
+    }
+
+    std::swap(VAO, replacement.VAO);
+    std::swap(VBO, replacement.VBO);
+    std::swap(EBO, replacement.EBO);
+    std::swap(indexCount, replacement.indexCount);
+
+    replacement.destroy();
+
     return true;
 }
 

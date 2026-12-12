@@ -25,4 +25,5 @@ struct EngineContext
     InputMappingManager inputMappings;
     DotNetHost dotNetHost;
     ScriptEngine scriptEngine;
+
 };

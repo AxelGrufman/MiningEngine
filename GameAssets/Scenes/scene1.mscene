@@ -12,7 +12,7 @@ rotation = 0, 45, 0
 scale = 1, 1, 1
 
 {MeshComponent}
-path = game://Models/Sphere.obj
+path = game://Models/Knight.obj
 localScale = 1, 1, 1
 localRotation = 0, 0, 0
 

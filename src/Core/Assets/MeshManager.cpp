@@ -8,60 +8,50 @@
 #include <iostream>
 #include <filesystem>
 
-Mesh* MeshManager::loadMesh(const std::string& filepath)
+static bool loadMeshData(const std::string& assetPath, Mesh& mesh)
 {
-    const std::string& assetPath = filepath;
-
-    std::string resolvedPath = AssetPaths::resolve(assetPath).string();
-    
-    auto it = meshes.find(assetPath);
-
-    if (it != meshes.end())
-    {
-        return it->second.get();
-    }
+    const std::string resolvedPath = AssetPaths::resolve(assetPath).string();
 
     MeshData data;
-    
     bool useTinyOBJ = false;
-    
-    
+
     if (useTinyOBJ)
     {
-        //std::cout << "using tiny obj loader" << std::endl;
         if (!TinyOBJLoader::load(resolvedPath, data))
-        {
-            return nullptr;
-        }
+            return false;
     }
     else
     {
-       // std::cout << "using own obj loader" << std::endl;
         if (!OBJLoader::load(resolvedPath, data))
-        {
-            return nullptr;
-        }
-    }
-    
-  //  std::cout << "Loaded OBJ: " << filepath << '\n';
-  //  std::cout << "Vertices: " << data.vertices.size() << '\n';
-   // std::cout << "Indices: " << data.indices.size() << '\n';
-    
-    if (data.vertices.empty() || data.indices.empty())
-    {
-        std::cerr << "OBJ contains no usable geometry: " << filepath << '\n';
-        return nullptr;
+            return false;
     }
 
-    auto mesh = std::make_unique<Mesh>();
-    if (!mesh->setupMesh(data.vertices, data.indices))
+    if (data.vertices.empty() || data.indices.empty())
     {
-        std::cerr << "Failed to upload mesh: " << filepath << '\n';
+        std::cerr << "OBJ contains no usable geometry: " << assetPath << '\n';
+        return false;
+    }
+
+    return mesh.setupMesh(data.vertices, data.indices);
+}
+
+Mesh* MeshManager::loadMesh(const std::string& filepath)
+{
+    auto it = meshes.find(filepath);
+
+    if (it != meshes.end())
+        return it->second.get();
+
+    auto mesh = std::make_unique<Mesh>();
+
+    if (!loadMeshData(filepath, *mesh))
+    {
+        std::cerr << "Failed to load mesh: " << filepath << '\n';
         return nullptr;
     }
 
     Mesh* meshPtr = mesh.get();
-    meshes.emplace(assetPath, std::move(mesh));
+    meshes.emplace(filepath, std::move(mesh));
 
     return meshPtr;
 }
@@ -90,4 +80,34 @@ std::string MeshManager::getMeshPath(const Mesh* mesh) const
     }
 
     return {};
+}
+
+bool MeshManager::reloadMesh(const std::string& assetPath)
+{
+    auto it = meshes.find(assetPath);
+
+    if (it == meshes.end())
+        return false;
+
+    if (!loadMeshData(assetPath, *it->second))
+    {
+        std::cerr << "Failed to reload mesh: " << assetPath << '\n';
+        return false;
+    }
+
+    std::cout << "Reloaded mesh: " << assetPath << '\n';
+    return true;
+}
+
+std::vector<std::string> MeshManager::getLoadedMeshPaths() const
+{
+    std::vector<std::string> paths;
+    paths.reserve(meshes.size());
+
+    for (const auto& [path, mesh] : meshes)
+    {
+        paths.push_back(path);
+    }
+
+    return paths;
 }

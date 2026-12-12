@@ -6,6 +6,6 @@ public class ReloadTest : Script
 {
     public void OnStart()
     {
-        Debug.Log("Script version 1");
+        Debug.Log("Script version 2");
     }
 }
