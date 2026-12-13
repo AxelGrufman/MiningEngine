@@ -6,6 +6,7 @@
 #include <Windows.h>
 #include <vector>
 #include <utility>
+#include <algorithm>
 
 #include "Engine.h"
 #include "Rendering/shader.h"
@@ -23,6 +24,7 @@
 #include "Scene/SceneBuilder.h"
 #include "Game.h"
 #include "Assets/AssetPaths.h"
+#include "Scene/SceneSaver.h"
 
 #include "Scripting/DotNetHost.h"
 #include "Scripting/ScriptEngine.h"
@@ -101,9 +103,8 @@ int main()
 		return -1;
 	}
 	
-	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager, {}, {}};
+	EditorContext editorContext{scene, context.meshManager, context.materialManager, context.textureManager, context.inputRecorder, {}, {}};
 	const auto managedDirectory = DotNetHost::getExecutableDirectory() / "Managed";
-
 	editorContext.scriptBuildManager.emplace(std::filesystem::absolute("src/MiningGame.Managed/MiningGame.csproj"), managedDirectory / "GameBuild", managedDirectory / "Game" / "MiningGame.dll");
 	if (!editorContext.scriptBuildManager->initialize(context.scriptEngine))
 	{
@@ -175,6 +176,8 @@ int main()
 		context.inputMappings.setContextEnabled("Player2", false);
 		splitScreenEnabled = false;
 		gameInputCaptured = false;
+		context.inputRecorder.stopRecording();
+		context.inputRecorder.stopPlayback();
 	};
 	
 	auto startScripting = [&]() -> bool
@@ -183,6 +186,30 @@ int main()
 			return false;
 
 		return context.scriptEngine.startSceneSession(scene, editorContext.scriptBuildManager->getActiveAssemblyPath());
+	};
+	
+	auto restoreSceneState = [&](const SceneData& state) -> bool
+	{
+		const bool wasPlaying = engine.getMode() == EngineMode::Play;
+
+		if (wasPlaying)
+		{
+			context.scriptEngine.stopSceneSession();
+		}
+
+		editorContext.restoreState(state);
+		findPlayers();
+
+		if (wasPlaying)
+		{
+			if (!isValidPlayer(player1Entity) || !startScripting())
+			{
+				stopPlayMode();
+				return false;
+			}
+		}
+
+		return true;
 	};
 	
 	//-----------Temp inputs subscribs -----{
@@ -303,7 +330,8 @@ int main()
 		context.renderer.renderCameraMarkers(scene, camera, transform, context.shader, cameraMarkerMesh, editorCameraEntity);
 	};
 	
-	editorContext.renderEditorScene = renderEditorScene;if (sceneData)
+	editorContext.renderEditorScene = renderEditorScene;
+	if (sceneData)
 	{
 		editorContext.currentScenePath = startupScenePath;
 	}
@@ -332,25 +360,51 @@ int main()
 		{
 			editorContext.restoreStateRequested = false;
 
-			const bool wasPlaying = engine.getMode() == EngineMode::Play;
-
-			if (wasPlaying)
+			if (editorContext.savedState.has_value())
 			{
-				context.scriptEngine.stopSceneSession();
-			}
-
-			editorContext.restoreState();
-			findPlayers();
-
-			if (wasPlaying)
-			{
-				if (!isValidPlayer(player1Entity) || !startScripting())
-				{
-					stopPlayMode();
-				}
+				restoreSceneState(*editorContext.savedState);
 			}
 		}
 		
+		if (editorContext.toggleRecordingRequested)
+		{
+			editorContext.toggleRecordingRequested = false;
+
+			if (context.inputRecorder.isRecording())
+			{
+				context.inputRecorder.stopRecording();
+
+				std::cout << "Recording stopped. Recorded " << context.inputRecorder.getRecording().frames.size() << " frames.\n";
+			}
+			else if (engine.getMode() == EngineMode::Play)
+			{
+				context.inputRecorder.startRecording(SceneSaver::capture(scene, context.meshManager, context.materialManager));
+
+				std::cout << "Recording started!\n";
+			}
+		}
+		
+		if (editorContext.togglePlaybackRequested)
+		{
+			editorContext.togglePlaybackRequested = false;
+
+			if (context.inputRecorder.isPlayingBack())
+			{
+				context.inputRecorder.stopPlayback();
+
+				std::cout << "Playback stopped!\n";
+			}
+			else if (engine.getMode() == EngineMode::Play && context.inputRecorder.hasRecording() && !context.inputRecorder.isRecording())
+			{
+				if (restoreSceneState(context.inputRecorder.getRecording().initialState))
+				{
+					if (context.inputRecorder.startPlayback())
+					{
+						std::cout << "Playback started!\n";
+					}
+				}
+			}
+		}
 		
 		double currentTime = glfwGetTime();
 		deltaTime = static_cast<float>(currentTime - lastFrameTime);
@@ -422,7 +476,39 @@ int main()
 			
 		}
 
-		context.inputMappings.process(context.input, blockKeyboard);
+		if (context.inputRecorder.isPlayingBack())
+		{
+			const float realDeltaTime = deltaTime;
+
+			context.inputRecorder.updatePlayback(realDeltaTime, [&](const RecordedFrame& frame)
+			{
+				deltaTime = frame.deltaTime;
+
+				for (const auto& action : frame.actions)
+				{
+					context.inputMappings.dispatchAction(action);
+				}
+			});
+
+			deltaTime = realDeltaTime;
+		}
+		else
+		{
+			std::vector<InputActionEvent> capturedActions;
+
+			context.inputMappings.process(context.input, blockKeyboard, context.inputRecorder.isRecording() ? &capturedActions : nullptr);
+
+			if (context.inputRecorder.isRecording())
+			{
+				std::erase_if(capturedActions, [](const InputActionEvent& event)
+				{
+					return event.context != "Player1" && event.context != "Player2";
+				});
+
+				context.inputRecorder.recordFrame(deltaTime, std::move(capturedActions));
+			}
+		}
+
 		context.input.clearEvents();
 		
 		editorContext.shaderReloadManager.update();

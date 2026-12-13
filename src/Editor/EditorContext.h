@@ -4,6 +4,7 @@
 #include "Systems/ShaderReloadManager.h"
 #include "Systems/AssetReloadManager.h"
 #include "Scene/SceneData.h"
+#include "Input/InputRecorder.h"
 
 #include <optional>
 #include <functional>
@@ -23,11 +24,13 @@ public:
     MeshManager& meshManager;
     MaterialManager& materialManager;
     TextureManager& textureManager;
+    const InputRecorder& inputRecorder;
     
     std::vector<flecs::entity> selectedEntities;
     std::function<void(int, int)> renderEditorScene;
     std::function<void(flecs::entity, int, int)> renderGameScene;
     bool canEditScene = true;
+    bool toggleRecordingRequested = false;
 
     
     void validateSelection();
@@ -47,7 +50,9 @@ public:
     
     void saveState();
     bool restoreState();
+    void restoreState(const SceneData& state);
     std::optional<SceneData> savedState;
     bool restoreStateRequested = false;
     bool gameInputCaptureRequested = false;
+    bool togglePlaybackRequested = false;
 };

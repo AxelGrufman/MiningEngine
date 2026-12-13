@@ -17,8 +17,9 @@ public:
     bool rebind(const std::string& context, const std::string& action, InputSource source, int oldCode, int newCode);
     int subscribe(const std::string& context, const std::string& action, InputPhase phase, Callback callback);
     void unsubscribe(int subscriptionId);
-    void process(const InputSystem& input, bool blockKeyboard = false);
-
+    void process(const InputSystem& input, bool blockKeyboard = false, std::vector<InputActionEvent>* capturedActions = nullptr);
+    void dispatchAction(const InputActionEvent& event);
+    
 private:
     struct Listener
     {

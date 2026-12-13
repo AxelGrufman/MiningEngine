@@ -11,6 +11,7 @@
 #include "Assets/MaterialManager.h"
 #include "Scripting/DotNetHost.h"
 #include "Scripting/ScriptEngine.h"
+#include "Input/InputRecorder.h"
 
 struct EngineContext
 {
@@ -25,5 +26,6 @@ struct EngineContext
     InputMappingManager inputMappings;
     DotNetHost dotNetHost;
     ScriptEngine scriptEngine;
+    InputRecorder inputRecorder;
 
 };

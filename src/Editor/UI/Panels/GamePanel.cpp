@@ -6,6 +6,7 @@
 #include "ECS/Components/TransformComponent.h"
 #include "ECS/Components/NameComponent.h"
 #include "ECS/Components/LevelObjectTag.h"
+#include "ECS/Components/PlayerComponent.h"
 
 #include <vector>
 #include <string>
@@ -28,6 +29,18 @@ void GamePanel::draw(EditorContext& context)
         if (!selectedCamera.is_alive() || !selectedCamera.has<CameraComponent>() || !selectedCamera.has<TransformComponent>() || !selectedCamera.has<LevelObjectTag>())
         {
             selectedCamera = cameras.empty() ? flecs::entity{} : cameras.front();
+
+            if (selectedPlayerIndex.has_value())
+            {
+                for (auto camera : cameras)
+                {
+                    if (camera.has<PlayerComponent>() && camera.get<PlayerComponent>().playerIndex == *selectedPlayerIndex)
+                    {
+                        selectedCamera = camera;
+                        break;
+                    }
+                }
+            }
         }
 
         std::string selectedName = "No Camera";
@@ -56,6 +69,18 @@ void GamePanel::draw(EditorContext& context)
                     ImGui::SetItemDefaultFocus();
             }
             ImGui::EndCombo();
+        }
+        
+        if (selectedCamera.is_alive())
+        {
+            if (selectedCamera.has<PlayerComponent>())
+            {
+                selectedPlayerIndex = selectedCamera.get<PlayerComponent>().playerIndex;
+            }
+            else
+            {
+                selectedPlayerIndex.reset();
+            }
         }
         
         ImGui::Separator();

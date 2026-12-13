@@ -143,11 +143,17 @@ bool EditorContext::restoreState()
     if (!savedState.has_value())
         return false;
 
+    restoreState(*savedState);
+
+    return true;
+}
+
+void EditorContext::restoreState(const SceneData& state)
+{
     selectedEntities.clear();
     scene.clearLevelObjects();
 
-    SceneBuilder::buildEntities(scene, *savedState, meshManager, textureManager, materialManager);
+    SceneBuilder::buildEntities(scene, state, meshManager, textureManager, materialManager);
 
     std::cout << "Restored scene state!\n";
-    return true;
 }

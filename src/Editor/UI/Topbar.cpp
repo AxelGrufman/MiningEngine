@@ -86,9 +86,21 @@ void Topbar::draw(PanelManager& panelManager, EditorContext& context)
                 context.saveState();
             }
 
-            if (ImGui::MenuItem("Restore State", nullptr, false, context.savedState.has_value()))
+            if (ImGui::MenuItem("Restore State", nullptr, false, context.savedState.has_value() && !context.inputRecorder.isRecording() && !context.inputRecorder.isPlayingBack()))
             {
                 context.restoreStateRequested = true;
+            }
+
+            ImGui::Separator();
+
+            if (ImGui::MenuItem(context.inputRecorder.isRecording() ? "Stop Recording" : "Start Recording", nullptr, false, !context.canEditScene && !context.inputRecorder.isPlayingBack()))
+            {
+                context.toggleRecordingRequested = true;
+            }
+
+            if (ImGui::MenuItem(context.inputRecorder.isPlayingBack() ? "Stop Playback" : "Start Playback", nullptr, false, !context.canEditScene && context.inputRecorder.hasRecording() && !context.inputRecorder.isRecording()))
+            {
+                context.togglePlaybackRequested = true;
             }
 
             ImGui::EndMenu();

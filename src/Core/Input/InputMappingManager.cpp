@@ -72,6 +72,11 @@ void InputMappingManager::unsubscribe(int id)
         });
 }
 
+void InputMappingManager::dispatchAction(const InputActionEvent& event)
+{
+    notify(event);
+}
+
 void InputMappingManager::notify(const InputActionEvent& event)
 {
     std::vector<Callback> calls;
@@ -90,8 +95,19 @@ void InputMappingManager::notify(const InputActionEvent& event)
     }
 }
 
-void InputMappingManager::process(const InputSystem& input, bool blockKeyboard)
+void InputMappingManager::process(const InputSystem& input, bool blockKeyboard, std::vector<InputActionEvent>* capturedActions)
 {
+    auto emitAction = [&](const InputActionEvent& event)
+    {
+        if (capturedActions != nullptr)
+        {
+            capturedActions->push_back(event);
+        }
+
+        notify(event);
+    };
+    
+    
     std::array<bool, GLFW_KEY_LAST + 1> usedKeys{};
     std::array<bool, GLFW_MOUSE_BUTTON_LAST + 1> usedButtons{};
 
@@ -113,7 +129,7 @@ void InputMappingManager::process(const InputSystem& input, bool blockKeyboard)
             {
                 if (last.active)
                 {
-                    notify({context.name,name, last.type, InputPhase::Canceled, glm::vec2{0.0f, 0.0f}});
+                    emitAction({context.name,name, last.type, InputPhase::Canceled, glm::vec2{0.0f, 0.0f}});
                 }
                 last.active = false;
             }
@@ -262,18 +278,18 @@ void InputMappingManager::process(const InputSystem& input, bool blockKeyboard)
             // Started
             if ((!wasActive && active) || (!wasActive && result.pressed))
             {
-                notify({context.name, actionName, result.type, InputPhase::Started, active ? result.value : glm::vec2{1.0f, 0.0f}});
+                emitAction({context.name, actionName, result.type, InputPhase::Started, active ? result.value : glm::vec2{1.0f, 0.0f}});
             }
 
             // Performed
             if (active)
             {
-                notify({context.name, actionName, result.type, InputPhase::Performed, result.value});
+                emitAction({context.name, actionName, result.type, InputPhase::Performed, result.value});
             }
             // Canceled
             if ((wasActive && !active) || (!active && result.pressed))
             {
-                notify({context.name, actionName, result.type, InputPhase::Canceled, glm::vec2{0.0f, 0.0f}});
+                emitAction({context.name, actionName, result.type, InputPhase::Canceled, glm::vec2{0.0f, 0.0f}});
             }
 
             stateIt->second = {result.type, active};
